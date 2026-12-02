@@ -1,0 +1,365 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hear Beyond Reality — 04 Technology &amp; Pipeline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#42D9FF',
+        'on-primary': '#001F27',
+        'primary-container': '#003642',
+        'on-primary-container': '#B2EBFF',
+        'secondary': '#477BFF',
+        'on-secondary': '#080B12',
+        'secondary-container': '#002A77',
+        'on-secondary-container': '#DBE1FF',
+        'tertiary': '#9670FF',
+        'on-tertiary': '#080B12',
+        'tertiary-container': '#390093',
+        'on-tertiary-container': '#E8DDFF',
+        'surface': '#080B12',
+        'on-surface': '#F1F5F9',
+        'surface-secondary': '#101522',
+        'on-surface-secondary': '#E2E8F0',
+        'surface-card': '#151C2B',
+        'on-surface-card': '#F1F5F9',
+        'surface-elevated': '#1C2538',
+        'on-surface-elevated': '#F8FAFC',
+        'on-surface-muted': '#94A3B8',
+        'outline': '#273247',
+        'outline-strong': '#384663',
+        'real': '#1F7A53',
+        'on-real': '#F0FDF4',
+        'real-text': '#4ADE80',
+        'fake': '#C93B3B',
+        'on-fake': '#FEF2F2',
+        'fake-text': '#F87171',
+        'neutral-10': '#181B23',
+        'neutral-20': '#2D3038',
+        'neutral-80': '#C4C6D0',
+        'neutral-90': '#E0E2ED',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1.0px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '300ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-canvas: #000000;
+      --bg-surface: #0C0D12;
+      --bg-elevated: #141720;
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --text-primary: #FFFFFF;
+      --text-secondary: #A1A7B3;
+      --text-muted: #8E95A2;
+      --cta-bg: #FFFFFF;
+      --cta-text: #000000;
+      --cta-hover: #E5E7EB;
+    }
+    [data-theme="light"] {
+      --bg-canvas: #F8F9FA;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F1F3F5;
+      --border-subtle: rgba(9, 9, 11, 0.12);
+      --text-primary: #09090B;
+      --text-secondary: #4B5563;
+      --text-muted: #525866;
+      --cta-bg: #09090B;
+      --cta-text: #FFFFFF;
+      --cta-hover: #27272A;
+    }
+    body { background-color: var(--bg-canvas); color: var(--text-primary); transition: background-color 250ms ease, color 250ms ease; }
+    .glass-panel { background-color: var(--bg-surface); border-color: var(--border-subtle); }
+    .elevated-panel { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .cta-pill { background-color: var(--cta-bg); color: var(--cta-text); }
+    .cta-pill:hover { background-color: var(--cta-hover); }
+    .text-theme-primary { color: var(--text-primary); }
+    .text-theme-secondary { color: var(--text-secondary); }
+    .text-theme-muted { color: var(--text-muted); }
+    .border-theme { border-color: var(--border-subtle); }
+  </style>
+</head>
+<body class="font-body antialiased overflow-x-hidden">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Multi-Page Header Shell (All 6 Pages) -->
+    <header class="relative z-40 w-full max-w-7xl mx-auto px-gutter-lg pt-5 pb-3 flex items-center justify-between gap-4">
+      <a href="../mp-home/Home.html" class="font-display text-title-md text-theme-primary tracking-wider uppercase flex items-center gap-2 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+        <span>HEAR BEYOND</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full glass-panel border">
+        <a href="../mp-home/Home.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm text-theme-secondary hover:text-theme-primary transition-colors">Home</a>
+        <a href="../mp-detect/Detect.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm text-theme-secondary hover:text-theme-primary transition-colors">Detection</a>
+        <a href="../mp-results/Results.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm text-theme-secondary hover:text-theme-primary transition-colors">Results</a>
+        <a href="Technology.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm cta-pill">Technology</a>
+        <a href="../mp-history/History.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm text-theme-secondary hover:text-theme-primary transition-colors">History</a>
+        <a href="../mp-about/About.html" class="px-3.5 py-1.5 rounded-full font-label text-label-sm text-theme-secondary hover:text-theme-primary transition-colors">About</a>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="theme-toggle-btn" type="button" aria-label="Toggle AMOLED Black and White theme" class="glass-panel border inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-mono-sm text-theme-primary hover:border-primary/60 transition-colors">
+          <i id="theme-icon-sun" data-lucide="sun" class="w-3.5 h-3.5 hidden" aria-hidden="true"></i>
+          <i id="theme-icon-moon" data-lucide="moon" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span id="theme-label" class="hidden sm:inline">AMOLED</span>
+        </button>
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="lg:hidden glass-panel border w-9 h-9 rounded-full flex items-center justify-center text-theme-primary">
+          <i data-lucide="menu" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="mobile-menu" class="hidden lg:hidden mx-gutter-lg mb-2 glass-panel border rounded-lg p-3">
+      <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+        <a href="../mp-home/Home.html" class="px-3 py-2 rounded font-label text-label-sm text-theme-secondary">01 · Home</a>
+        <a href="../mp-detect/Detect.html" class="px-3 py-2 rounded font-label text-label-sm text-theme-secondary">02 · Detection</a>
+        <a href="../mp-results/Results.html" class="px-3 py-2 rounded font-label text-label-sm text-theme-secondary">03 · Results</a>
+        <a href="Technology.html" class="px-3 py-2 rounded font-label text-label-sm text-primary">04 · Technology</a>
+        <a href="../mp-history/History.html" class="px-3 py-2 rounded font-label text-label-sm text-theme-secondary">05 · History</a>
+        <a href="../mp-about/About.html" class="px-3 py-2 rounded font-label text-label-sm text-theme-secondary">06 · About</a>
+      </nav>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-6 flex flex-col gap-gutter-lg">
+      <div>
+        <span class="font-mono text-mono-sm text-primary">PAGE 04 / 06 · TECHNOLOGY &amp; PIPELINE</span>
+        <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-theme-primary mt-1">
+          Acoustic Signal &amp; CNN Pipeline
+        </h1>
+        <p class="font-body text-body-md text-theme-secondary max-w-2xl mt-2">
+          Select any stage below to inspect how raw audio is normalized, transformed into spectral features, and evaluated by the neural classifier.
+        </p>
+      </div>
+
+      <!-- Interactive 5-Stage Pipeline -->
+      <div class="glass-panel border rounded-xl p-gutter-md flex flex-wrap items-center justify-between gap-2 font-mono text-mono-sm">
+        <button type="button" data-stage="input" class="stage-btn px-3.5 py-2 rounded elevated-panel border border-primary text-primary">01. Audio Input</button>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-theme-muted" aria-hidden="true"></i>
+        <button type="button" data-stage="prep" class="stage-btn px-3.5 py-2 rounded elevated-panel border text-theme-primary hover:border-primary/60">02. Preprocessing</button>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-theme-muted" aria-hidden="true"></i>
+        <button type="button" data-stage="feat" class="stage-btn px-3.5 py-2 rounded elevated-panel border text-theme-primary hover:border-primary/60">03. Log-Mel / MFCC</button>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-theme-muted" aria-hidden="true"></i>
+        <button type="button" data-stage="cnn" class="stage-btn px-3.5 py-2 rounded elevated-panel border text-theme-primary hover:border-primary/60">04. CNN Inference</button>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-theme-muted" aria-hidden="true"></i>
+        <button type="button" data-stage="out" class="stage-btn px-3.5 py-2 rounded elevated-panel border text-theme-primary hover:border-primary/60">05. Probability Output</button>
+      </div>
+
+      <!-- Stage Detail Inspector -->
+      <div class="glass-panel border rounded-xl p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+        <div class="md:col-span-8">
+          <span id="stage-tag" class="font-mono text-mono-sm text-primary">STAGE 01 · AUDIO INPUT</span>
+          <h2 id="stage-title" class="font-title text-title-md text-theme-primary mt-1">Raw Recording Ingestion</h2>
+          <p id="stage-desc" class="font-body text-body-md text-theme-secondary mt-1.5">
+            Accepts WAV, FLAC, MP3, or OGG recordings. Container metadata, duration, and native sample rate are verified before signal extraction.
+          </p>
+        </div>
+        <div class="md:col-span-4 elevated-panel border rounded-lg p-gutter-md font-mono text-mono-sm">
+          <span class="text-theme-muted block">KEY PARAMETERS</span>
+          <span id="stage-meta" class="text-theme-primary block mt-1">Formats: WAV / MP3 / FLAC · PCM</span>
+        </div>
+      </div>
+
+      <!-- Feature Extraction Comparison Table -->
+      <div class="glass-panel border rounded-xl overflow-hidden">
+        <div class="p-gutter-md border-b border-theme flex items-center justify-between">
+          <h2 class="font-title text-title-md text-theme-primary">Acoustic Feature Representations</h2>
+          <span class="font-mono text-mono-sm text-theme-muted">SIGNAL COMPARISON</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-theme font-mono text-mono-sm text-theme-muted">
+                <th class="py-3 px-gutter-md">REPRESENTATION</th>
+                <th class="py-3 px-gutter-md">DOMAIN</th>
+                <th class="py-3 px-gutter-md">FORENSIC ROLE</th>
+              </tr>
+            </thead>
+            <tbody class="font-body text-body-sm text-theme-secondary">
+              <tr class="border-b border-theme">
+                <td class="py-3 px-gutter-md font-mono text-primary">Log-Mel Spectrogram</td>
+                <td class="py-3 px-gutter-md">Time × Mel Frequency</td>
+                <td class="py-3 px-gutter-md">Reveals vocoder smoothing and high-frequency harmonic roll-off.</td>
+              </tr>
+              <tr class="border-b border-theme">
+                <td class="py-3 px-gutter-md font-mono text-primary">MFCC</td>
+                <td class="py-3 px-gutter-md">Cepstral Coefficients</td>
+                <td class="py-3 px-gutter-md">Captures vocal tract envelope and unnatural spectral transitions.</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-gutter-md font-mono text-theme-primary">Raw PCM Waveform</td>
+                <td class="py-3 px-gutter-md">Time × Amplitude</td>
+                <td class="py-3 px-gutter-md">Provides duration, clipping checks, and playback verification.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stack Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+        <article class="glass-panel border rounded-xl p-gutter-lg flex flex-col gap-2">
+          <span class="font-mono text-mono-md text-primary">Python &amp; Librosa</span>
+          <p class="font-body text-body-sm text-theme-secondary">
+            Resamples incoming audio, normalizes amplitude, and extracts time-frequency spectral matrices.
+          </p>
+        </article>
+        <article class="glass-panel border rounded-xl p-gutter-lg flex flex-col gap-2">
+          <span class="font-mono text-mono-md text-primary">PyTorch CNN</span>
+          <p class="font-body text-body-sm text-theme-secondary">
+            Evaluates convolutional feature maps for synthetic vocoder artifacts and unnatural harmonic transitions.
+          </p>
+        </article>
+        <article class="glass-panel border rounded-xl p-gutter-lg flex flex-col gap-2">
+          <span class="font-mono text-mono-md text-primary">Three.js &amp; Web Audio</span>
+          <p class="font-body text-body-sm text-theme-secondary">
+            Renders the interactive 3D acoustic stage and decodes real client-side waveforms for inspection.
+          </p>
+        </article>
+      </div>
+
+      <!-- Multi-Page Back / Next Footer -->
+      <footer class="pt-5 border-t border-theme flex items-center justify-between">
+        <a href="../mp-results/Results.html" class="inline-flex items-center gap-2 font-label text-label-lg text-theme-secondary hover:text-theme-primary transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Back: Results</span>
+        </a>
+        <a href="../mp-history/History.html" class="cta-pill inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-label text-label-sm">
+          <span>Next: Analysis History</span>
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const themeLabel = document.getElementById('theme-label');
+      const iconSun = document.getElementById('theme-icon-sun');
+      const iconMoon = document.getElementById('theme-icon-moon');
+      let currentTheme = 'dark';
+      try { currentTheme = localStorage.getItem('hbr_theme') || 'dark'; } catch (e) {}
+      const applyTheme = (t) => {
+        currentTheme = t;
+        htmlEl.setAttribute('data-theme', t);
+        if (themeLabel) themeLabel.textContent = t === 'dark' ? 'AMOLED' : 'WHITE';
+        if (iconSun && iconMoon) {
+          iconSun.classList.toggle('hidden', t === 'dark');
+          iconMoon.classList.toggle('hidden', t === 'light');
+        }
+        try { localStorage.setItem('hbr_theme', t); } catch (e) {}
+      };
+      applyTheme(currentTheme);
+      if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark'));
+
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (menuBtn && mobileMenu) {
+        menuBtn.addEventListener('click', () => {
+          const exp = menuBtn.getAttribute('aria-expanded') === 'true';
+          menuBtn.setAttribute('aria-expanded', String(!exp));
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+
+      const stageData = {
+        input: { tag: 'STAGE 01 · AUDIO INPUT', title: 'Raw Recording Ingestion', desc: 'Accepts WAV, FLAC, MP3, or OGG recordings. Container metadata, duration, and native sample rate are verified before signal extraction.', meta: 'Formats: WAV / MP3 / FLAC · PCM' },
+        prep: { tag: 'STAGE 02 · PREPROCESSING', title: 'Resampling & Normalization', desc: 'Converts multi-channel audio to mono, resamples to a uniform rate, and normalizes peak amplitude for consistent model input.', meta: 'Target: 16,000 Hz · Mono · Float32' },
+        feat: { tag: 'STAGE 03 · FEATURE EXTRACTION', title: 'Log-Mel / MFCC Spectrograms', desc: 'Transforms the 1D time-domain waveform into 2D time-frequency representations using Librosa STFT and Mel filterbanks.', meta: 'Library: Librosa · Log-Mel / MFCC' },
+        cnn: { tag: 'STAGE 04 · CNN INFERENCE', title: 'Convolutional Neural Evaluation', desc: 'PyTorch convolutional layers scan spectral patches for phase discontinuities, vocoder smoothing, and synthetic harmonic artifacts.', meta: 'Runtime: Python · PyTorch CNN' },
+        out: { tag: 'STAGE 05 · PROBABILITY OUTPUT', title: 'Calibrated REAL / FAKE Scores', desc: 'Produces softmax class probabilities for REAL and FAKE speech without hiding uncertainty or overstating certainty.', meta: 'Output: REAL % / FAKE % · JSON' }
+      };
+      const btns = document.querySelectorAll('.stage-btn');
+      const tagEl = document.getElementById('stage-tag');
+      const titleEl = document.getElementById('stage-title');
+      const descEl = document.getElementById('stage-desc');
+      const metaEl = document.getElementById('stage-meta');
+      btns.forEach((b) => {
+        b.addEventListener('click', () => {
+          const d = stageData[b.dataset.stage];
+          if (!d) return;
+          btns.forEach((x) => { x.classList.remove('border-primary', 'text-primary'); x.classList.add('text-theme-primary'); });
+          b.classList.add('border-primary', 'text-primary');
+          b.classList.remove('text-theme-primary');
+          tagEl.textContent = d.tag;
+          titleEl.textContent = d.title;
+          descEl.textContent = d.desc;
+          metaEl.textContent = d.meta;
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
