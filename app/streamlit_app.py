@@ -261,7 +261,7 @@ def _plot_segment_timeline(probs: list, times: list):
 
 
 def _render_home_page() -> None:
-    render_aura_template("landing.html", height=2400)
+    render_aura_template("home.html", height=2400)
     st.markdown("<div style='height:0.75rem'></div>", unsafe_allow_html=True)
     _, cta_col, _ = st.columns([1.5, 2.0, 1.5])
     if cta_col.button("Open Detection Studio →", key="landing_bottom_cta", type="primary", use_container_width=True):

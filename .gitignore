@@ -1,5 +1,6 @@
 # ---- Datasets (never commit the audio corpus) ----
 data/
+audio/
 *.wav
 *.flac
 *.mp3
@@ -48,6 +49,7 @@ ENV/
 *.log
 *.db
 *.zip
+"*.zip"
 frontend/
 frontend/node_modules/
 frontend/dist/
