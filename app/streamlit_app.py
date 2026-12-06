@@ -125,7 +125,7 @@ def _navigate(page: str) -> None:
 def _render_navbar() -> None:
     current = st.session_state.get("page", "Home")
     if current == "Home":
-        col_brand, _, col_cta = st.columns([2.4, 4.1, 1.5])
+        col_brand, col_mid, col_cta = st.columns([2.2, 4.2, 1.6])
         with col_brand:
             st.markdown(
                 """
@@ -139,10 +139,20 @@ def _render_navbar() -> None:
                 """,
                 unsafe_allow_html=True,
             )
+        with col_mid:
+            m1, m2, m3, m4 = st.columns(4)
+            if m1.button("Studio", key="home_nav_studio", type="secondary", use_container_width=True):
+                _navigate("Detection Studio")
+            if m2.button("History", key="home_nav_history", type="secondary", use_container_width=True):
+                _navigate("Analysis History")
+            if m3.button("Model", key="home_nav_arch", type="secondary", use_container_width=True):
+                _navigate("Architecture")
+            if m4.button("Security", key="home_nav_sec", type="secondary", use_container_width=True):
+                _navigate("Security")
         with col_cta:
             if st.button("Get Started →", key="top_launch_studio", type="primary", use_container_width=True):
                 _navigate("Detection Studio")
-        st.markdown("<div style='border-bottom:1px solid rgba(17,19,24,0.08); margin:0.55rem 0 1.35rem 0;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:0.25rem'></div>", unsafe_allow_html=True)
         return
 
     col_brand, col_nav = st.columns([2.2, 5.8])
@@ -459,11 +469,46 @@ def _render_results(analysis: Dict) -> None:
         st.pyplot(fig_t, use_container_width=True)
         plt.close(fig_t)
 
+        with st.expander(f"Inspect All {res['segment_count']} Sliding-Window Segment Scores"):
+            seg_rows = [
+                {
+                    "Window": f"{s:.1f}s – {e:.1f}s",
+                    "Fake Prob (%)": f"{p * 100.0:.1f}%",
+                    "Real Prob (%)": f"{(1.0 - p) * 100.0:.1f}%",
+                    "Window Flag": "FAKE" if p >= 0.5 else "REAL",
+                }
+                for (s, e), p in zip(res["segment_times"], res["segment_probs"])
+            ]
+            st.table(seg_rows)
+
 
 def _render_detection_page(bundle, db_path: Path) -> None:
     st.header("Audio Detection Studio")
     st.caption(
         "Upload a speech recording or record live audio to inspect acoustic features and run SpecNetCNN classification."
+    )
+    st.markdown(
+        """
+        <div class="grid-4" style="margin-bottom:1.1rem;">
+            <div class="ed-card">
+                <div class="ed-kicker">Formats</div>
+                <div class="ed-body">WAV · FLAC · MP3 · OGG · M4A · AAC</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Limits</div>
+                <div class="ed-body">Max 15 MB · 0.1s – 120s duration</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Inference</div>
+                <div class="ed-body">16 kHz · 4.0s sliding windows (CPU)</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Privacy</div>
+                <div class="ed-body">Magic-byte check · Zero audio retention</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     max_mb = MAX_FILE_SIZE_BYTES // (1024 * 1024)
@@ -636,17 +681,41 @@ def _render_history_page(db_path: Path) -> None:
 
 
 def _render_architecture_page() -> None:
-    st.header("Architecture & Model Benchmarks")
+    st.header("Architecture & Backend Pipeline")
     st.markdown(
         """
-        VoxGuard runs the **SpecNetCNN** deepfake speech detector from
-        [`Ruthwik2/deepfake-audio-detection`](https://github.com/Ruthwik2/deepfake-audio-detection)
-        using its trained checkpoint (`models/best_model.pt`) and exact training-time preprocessing:
-
-        - **Model**: 4-block VGG-style 2D CNN (`32 -> 64 -> 128 -> 128` channels, BatchNorm, ReLU, MaxPool2d, Dropout2d) with `AdaptiveAvgPool2d(1)` and a 2-class linear head (`0 = Genuine / REAL`, `1 = Deepfake / FAKE`).
-        - **Preprocessing**: Mono resampling to `16,000 Hz`, `4.0s` analysis windows (`64,000` samples) with `2.0s` sliding-window hop for longer clips.
-        - **Spectrogram Features**: `128`-bin Log-Mel spectrogram (`n_fft=1024`, `hop_length=256`, `fmin=20 Hz`, `fmax=8000 Hz`, `top_db=80.0`) with per-clip instance normalization.
+        **VoxGuard AI** ([`SURYA00714/deepfake-voice-detection-voxguard`](https://github.com/SURYA00714/deepfake-voice-detection-voxguard))
+        runs a self-contained PyTorch **SpecNetCNN** audio-forensics backend (`models/best_model.pt`)
+        with deterministic training-time signal processing and batched CPU inference.
         """
+    )
+
+    st.markdown(
+        """
+        <div class="grid-4" style="margin:1rem 0 1.5rem 0;">
+            <div class="ed-card">
+                <div class="ed-kicker">app/audio_utils.py</div>
+                <div class="ed-title">Ingestion Guard</div>
+                <div class="ed-body">Sanitizes filenames, checks container magic bytes, enforces size/duration/silence rules, and unlinks temp files.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">src/features.py</div>
+                <div class="ed-title">DSP Extractor</div>
+                <div class="ed-body">Resamples to 16 kHz mono and computes 128-bin Log-Mel spectrograms with per-clip Z-score normalization.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">src/predict.py</div>
+                <div class="ed-title">Sliding Inference</div>
+                <div class="ed-body">Slices audio into 4.0s windows (2.0s hop), runs batched <code>torch.inference_mode()</code>, and aggregates Top-K scores.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">app/history.py</div>
+                <div class="ed-title">Session SQLite</div>
+                <div class="ed-body">Stores non-sensitive prediction metadata per browser session with CSV export and delete controls.</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     metrics = load_eval_metrics()
@@ -655,8 +724,19 @@ def _render_architecture_page() -> None:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Test Accuracy", f"{metrics['accuracy']*100:.2f}%")
         m2.metric("Equal Error Rate (EER)", f"{metrics['eer']*100:.2f}%")
-        m3.metric("Macro F1", f"{metrics['f1_macro']*100:.2f}%")
-        m4.metric("Test Samples", f"{metrics['n_samples']:,}")
+        m3.metric("Genuine Accuracy", f"{metrics['per_class_accuracy']['Genuine']*100:.2f}%")
+        m4.metric("Deepfake Accuracy", f"{metrics['per_class_accuracy']['Deepfake']*100:.2f}%")
+
+    st.subheader("DSP & Feature Extraction Parameters")
+    st.table(
+        [
+            {"Parameter": "Sample Rate", "Value": "16,000 Hz (mono)", "Purpose": "Uniform Nyquist range (0–8 kHz) across codecs"},
+            {"Parameter": "Window / Hop", "Value": "4.0s window · 2.0s hop", "Purpose": "Captures localized TTS artefacts in long recordings"},
+            {"Parameter": "STFT Config", "Value": "n_fft=1024 · hop_length=256 · win=1024", "Purpose": "High spectro-temporal resolution (251 frames/4s)"},
+            {"Parameter": "Mel Filterbank", "Value": "128 bins · 20 Hz – 8,000 Hz · top_db=80", "Purpose": "Exposes vocoder harmonic smoothing & phase cues"},
+            {"Parameter": "Normalization", "Value": "Per-clip Instance Z-score", "Purpose": "Eliminates microphone gain & loudness bias"},
+        ]
+    )
 
     st.subheader("SpecNetCNN Layer Specification")
     st.table(
@@ -681,27 +761,40 @@ def _render_architecture_page() -> None:
         for idx, (title, fig_path) in enumerate(existing_figs):
             cols[idx].image(str(fig_path), caption=title, use_container_width=True)
 
-    st.subheader("Acknowledgements")
+    st.subheader("Repository")
     st.markdown(
-        """
-        - **Primary Base Project & Model**: [`Ruthwik2/deepfake-audio-detection`](https://github.com/Ruthwik2/deepfake-audio-detection)
-        - **Reference Projects**: [`MuradMu/Fake-Audio-Detection`](https://github.com/MuradMu/Fake-Audio-Detection) and [`disha2005-stack/deepfake-voice-detection`](https://github.com/disha2005-stack/deepfake-voice-detection)
-        """
+        "- **Source Repository**: [`SURYA00714/deepfake-voice-detection-voxguard`](https://github.com/SURYA00714/deepfake-voice-detection-voxguard)"
     )
 
 
 def _render_security_page() -> None:
-    st.header("Security, Privacy & Methodology")
+    st.header("Security, Privacy & Ephemeral Lifecycle")
     st.markdown(
         """
-        **VoxGuard AI** is engineered for privacy-preserving, zero-retention audio inspection:
-
-        - **Magic-Byte Header Validation**: Never trusts file extensions alone; verifies container signatures before decoding.
-        - **Silence & Integrity Checks**: Rejects empty, corrupted, NaN/Inf, or pure-silence recordings before inference.
-        - **Bounded Resource Limits**: Enforces a `15 MB` upload cap and `0.1s – 120s` duration limits to protect free-tier CPU/memory budgets.
-        - **Zero Audio Retention**: Uploaded recordings are written to a private temporary file only for decoding and deleted immediately in a `finally` block.
-        - **Session-Scoped Isolation**: History metadata is stored in a per-session SQLite database so concurrent users on Streamlit Community Cloud never see each other's data.
-        """
+        <div class="grid-4" style="margin:0.75rem 0 1.4rem 0;">
+            <div class="ed-card">
+                <div class="ed-kicker">Step 01</div>
+                <div class="ed-title">Magic-Byte Check</div>
+                <div class="ed-body">Verifies binary container headers before decoding; never trusts file extensions alone.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Step 02</div>
+                <div class="ed-title">Silence &amp; Bounds</div>
+                <div class="ed-body">Enforces 15 MB max size, 0.1s–120s duration, NaN/Inf, and non-silence checks.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Step 03</div>
+                <div class="ed-title">Isolated CPU Run</div>
+                <div class="ed-body">Decodes inside a private temp file and runs SpecNetCNN on CPU with zero external APIs.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">Step 04</div>
+                <div class="ed-title">Immediate Unlink</div>
+                <div class="ed-body">Deletes the temp file in a <code>finally</code> block; history is isolated per session in SQLite.</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     st.subheader("Validated Container Signatures")

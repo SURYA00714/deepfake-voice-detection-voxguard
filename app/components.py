@@ -51,23 +51,38 @@ html, body, [class*="css"] {
     background-color: var(--bg-canvas);
 }
 
-.block-container {
+.block-container,
+[data-testid="stAppViewBlockContainer"],
+[data-testid="stMainBlockContainer"] {
     max-width: 1180px;
-    padding-top: 1.2rem;
-    padding-bottom: 4.5rem;
+    padding-top: 0.35rem !important;
+    padding-bottom: 4rem !important;
 }
 
-/* Make the 3D Hero iframe span full-bleed edge-to-edge & fill the first viewport */
+/* Make the 3D Hero iframe span full-bleed edge-to-edge & fit cleanly in first viewport */
 iframe[title="streamlit_components_v1.html_v1"],
 .stHtml > iframe,
 [data-testid="stIFrame"] {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 82vh !important;
-    min-height: 660px !important;
+    height: calc(100vh - 78px) !important;
+    min-height: 580px !important;
     margin-left: calc(-50vw + 50%) !important;
-    margin-top: -0.85rem !important;
+    margin-top: -0.65rem !important;
     display: block !important;
+}
+
+/* Styled Dropzone & File Uploader */
+[data-testid="stFileUploaderDropzone"] {
+    background-color: #FFFFFF !important;
+    border: 1.5px dashed rgba(17, 19, 24, 0.22) !important;
+    border-radius: 16px !important;
+    padding: 1.35rem !important;
+    transition: border-color 0.2s ease, background-color 0.2s ease !important;
+}
+[data-testid="stFileUploaderDropzone"]:hover {
+    border-color: #111318 !important;
+    background-color: #F8F9FB !important;
 }
 
 [data-testid="stHorizontalBlock"] {
@@ -723,37 +738,38 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           hpGroup.scale.set(1.26, 1.26, 1.26);
           scene.add(hpGroup);
 
-          // 3. InstancedMesh Frequency Spectrum Bars (Single GPU Draw Call)
-          const barCount = 60;
-          const barGeo = new THREE.BoxGeometry(0.065, 1.0, 0.065);
+          // 3. InstancedMesh Frequency Spectrum Bars (Single GPU Draw Call, Sleek Tapered)
+          const barCount = 72;
+          const barGeo = new THREE.BoxGeometry(0.055, 1.0, 0.055);
           const barMat = new THREE.MeshStandardMaterial({{
-            color: 0x111318,
-            metalness: 0.65,
-            roughness: 0.28,
+            color: 0x1e293b,
+            metalness: 0.72,
+            roughness: 0.22,
             transparent: true,
-            opacity: 0.55
+            opacity: 0.52
           }});
           const instBars = new THREE.InstancedMesh(barGeo, barMat, barCount);
           const dummy = new THREE.Object3D();
           scene.add(instBars);
           disposables.push(barGeo, barMat);
 
-          // 4. Multi-Harmonic Frequency Wavelength Ribbons
+          // 4. Multi-Harmonic Acoustic Wavelength Ribbons (5 layered harmonic interference strands)
           const waveLines = [];
-          const wavePts = 128;
-          [0, 1, 2].forEach((wi) => {{
+          const wavePts = 160;
+          const waveColors = [0x0f172a, 0x2563eb, 0x0891b2, 0x475569, 0x6366f1];
+          [0, 1, 2, 3, 4].forEach((wi) => {{
             const wGeo = new THREE.BufferGeometry();
             const wPos = new Float32Array(wavePts * 3);
             for (let i = 0; i < wavePts; i++) {{
-              wPos[i * 3] = ((i / (wavePts - 1)) - 0.5) * 11.6;
-              wPos[i * 3 + 1] = -0.2;
-              wPos[i * 3 + 2] = -0.75 - wi * 0.35;
+              wPos[i * 3] = ((i / (wavePts - 1)) - 0.5) * 13.6;
+              wPos[i * 3 + 1] = -0.18;
+              wPos[i * 3 + 2] = -0.65 - wi * 0.26;
             }}
             wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
             const wMat = new THREE.LineBasicMaterial({{
-              color: wi === 0 ? 0x111318 : (wi === 1 ? 0x334155 : 0x64748b),
+              color: waveColors[wi],
               transparent: true,
-              opacity: 0.72 - wi * 0.2
+              opacity: 0.78 - wi * 0.12
             }});
             const line = new THREE.Line(wGeo, wMat);
             scene.add(line);
@@ -780,18 +796,19 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
               const pos = wGeo.attributes.position;
               for (let i = 0; i < wavePts; i++) {{
                 const x = pos.array[i * 3];
-                const env = Math.exp(-Math.abs(x) * 0.17);
-                const freq = 1.7 + idx * 0.75;
-                pos.array[i * 3 + 1] = -0.18 + Math.sin(x * freq - t * (3.0 + idx * 0.9)) * (0.78 * env + 0.1);
+                const env = Math.exp(-Math.abs(x) * 0.14);
+                const carrier = Math.sin(x * (1.6 + idx * 0.55) - t * (2.8 + idx * 0.65));
+                const mod = Math.cos(x * 0.65 + t * 1.4);
+                pos.array[i * 3 + 1] = -0.18 + carrier * mod * (0.95 * env + 0.12);
               }}
               pos.needsUpdate = true;
             }});
 
             for (let b = 0; b < barCount; b++) {{
-              const x = ((b / (barCount - 1)) - 0.5) * 10.2;
-              const env = Math.exp(-Math.abs(x) * 0.16);
-              const s = 0.22 + Math.abs(Math.sin(t * 3.6 + b * 0.38) * Math.cos(t * 1.4 - b * 0.2)) * (1.55 * env + 0.25);
-              dummy.position.set(x, -1.72 + s * 0.32, -0.9);
+              const x = ((b / (barCount - 1)) - 0.5) * 12.2;
+              const env = Math.exp(-Math.abs(x) * 0.13);
+              const s = 0.18 + Math.abs(Math.sin(t * 3.8 + b * 0.34) * Math.cos(t * 1.6 - b * 0.22)) * (1.75 * env + 0.22);
+              dummy.position.set(x, -1.78 + s * 0.32, -0.95);
               dummy.scale.set(1, s, 1);
               dummy.updateMatrix();
               instBars.setMatrixAt(b, dummy.matrix);
