@@ -1,16 +1,17 @@
 """
-VoxGuard AI — Deepfake Voice Detection Web Application.
+VoxGuard AI — Deepfake Voice Detection Platform.
 
-Multi-page audio-forensics platform built on Ruthwik2/deepfake-audio-detection
-(SpecNetCNN + 16 kHz Log-Mel), featuring an interactive Three.js 3D landing page,
-initial forensic boot loader, sliding-window CPU inference, magic-byte upload
-validation, and session-scoped SQLite analysis history.
+Conicorn-inspired Light Editorial multi-page web application backed by
+Ruthwik2/deepfake-audio-detection (SpecNetCNN + 16 kHz Log-Mel), sliding-window
+CPU inference, magic-byte + silence validation, and session-scoped SQLite history.
 
 Run locally:
     streamlit run app/streamlit_app.py
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import sys
@@ -37,7 +38,7 @@ from app.audio_utils import (  # noqa: E402
 )
 from app.components import (  # noqa: E402
     inject_global_styles,
-    render_aura_template,
+    render_conicorn_3d_stage,
     render_loading_screen,
 )
 from app.history import (  # noqa: E402
@@ -45,6 +46,7 @@ from app.history import (  # noqa: E402
     clear_entries,
     delete_entry,
     get_session_db_path,
+    get_summary_stats,
     list_entries,
 )
 from src.predict import load_bundle, predict_waveform_segments  # noqa: E402
@@ -71,7 +73,7 @@ DISCLAIMER_TEXT = (
 )
 
 st.set_page_config(
-    page_title="VoxGuard AI · Deepfake Voice Detection",
+    page_title="VoxGuard · Deepfake Voice Detection",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -123,7 +125,7 @@ def _navigate(page: str) -> None:
 def _render_navbar() -> None:
     current = st.session_state.get("page", "Home")
     if current == "Home":
-        col_brand, _, col_cta = st.columns([2.2, 4.3, 1.5])
+        col_brand, _, col_cta = st.columns([2.4, 4.1, 1.5])
         with col_brand:
             st.markdown(
                 """
@@ -131,16 +133,16 @@ def _render_navbar() -> None:
                     <div class="nav-mark">V</div>
                     <div>
                         <div class="nav-name">VoxGuard</div>
-                        <div class="nav-sub">Hear Beyond Reality</div>
+                        <div class="nav-sub">Acoustic Forensics</div>
                     </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         with col_cta:
-            if st.button("Launch Studio →", key="top_launch_studio", type="primary", use_container_width=True):
+            if st.button("Get Started →", key="top_launch_studio", type="primary", use_container_width=True):
                 _navigate("Detection Studio")
-        st.markdown("<div style='border-bottom:1px solid #273247; margin:0.55rem 0 1.4rem 0;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='border-bottom:1px solid rgba(17,19,24,0.08); margin:0.55rem 0 1.35rem 0;'></div>", unsafe_allow_html=True)
         return
 
     col_brand, col_nav = st.columns([2.2, 5.8])
@@ -151,7 +153,7 @@ def _render_navbar() -> None:
                 <div class="nav-mark">V</div>
                 <div>
                     <div class="nav-name">VoxGuard</div>
-                    <div class="nav-sub">Hear Beyond Reality</div>
+                    <div class="nav-sub">Acoustic Forensics</div>
                 </div>
             </div>
             """,
@@ -176,7 +178,7 @@ def _render_navbar() -> None:
             ):
                 _navigate(page_name)
 
-    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='border-bottom:1px solid rgba(17,19,24,0.08); margin:0.55rem 0 1.4rem 0;'></div>", unsafe_allow_html=True)
 
 
 def _plot_waveform(y: np.ndarray, sr: int):
@@ -193,16 +195,16 @@ def _plot_waveform(y: np.ndarray, sr: int):
         y_plot = y
         times = np.arange(y.size) / sr
 
-    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#080B12")
-    ax.set_facecolor("#101522")
-    ax.plot(times, y_plot, color="#42D9FF", linewidth=0.75)
-    ax.set_title("Audio Waveform", color="#F1F5F9", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Time (s)", color="#94A3B8", fontsize=8.5)
-    ax.set_ylabel("Amplitude", color="#94A3B8", fontsize=8.5)
-    ax.tick_params(colors="#94A3B8", labelsize=8)
+    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#FFFFFF")
+    ax.set_facecolor("#F8F9FB")
+    ax.plot(times, y_plot, color="#111318", linewidth=0.75)
+    ax.set_title("Audio Waveform", color="#111318", fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Time (s)", color="#525866", fontsize=8.5)
+    ax.set_ylabel("Amplitude", color="#525866", fontsize=8.5)
+    ax.tick_params(colors="#525866", labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#273247")
-    ax.grid(alpha=0.2, color="#384663")
+        spine.set_color("#E2E5EC")
+    ax.grid(alpha=0.35, color="#CBD5E1")
     fig.tight_layout()
     return fig
 
@@ -212,24 +214,24 @@ def _plot_logmel(feat: np.ndarray, sr: int, hop: int):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#080B12")
-    ax.set_facecolor("#101522")
+    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#FFFFFF")
+    ax.set_facecolor("#F8F9FB")
     im = ax.imshow(
         feat,
         origin="lower",
         aspect="auto",
-        cmap="magma",
+        cmap="inferno",
         extent=[0, feat.shape[1] * hop / sr, 0, feat.shape[0]],
     )
-    ax.set_title("Log-Mel Spectrogram (Model Input)", color="#F1F5F9", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Time (s)", color="#94A3B8", fontsize=8.5)
-    ax.set_ylabel("Mel Bin", color="#94A3B8", fontsize=8.5)
-    ax.tick_params(colors="#94A3B8", labelsize=8)
+    ax.set_title("Log-Mel Spectrogram (Model Input)", color="#111318", fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Time (s)", color="#525866", fontsize=8.5)
+    ax.set_ylabel("Mel Bin", color="#525866", fontsize=8.5)
+    ax.tick_params(colors="#525866", labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#273247")
+        spine.set_color("#E2E5EC")
     cbar = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03)
-    cbar.ax.tick_params(colors="#94A3B8", labelsize=7.5)
-    cbar.set_label("Norm. dB", color="#94A3B8", fontsize=8)
+    cbar.ax.tick_params(colors="#525866", labelsize=7.5)
+    cbar.set_label("Norm. dB", color="#525866", fontsize=8)
     fig.tight_layout()
     return fig
 
@@ -242,30 +244,160 @@ def _plot_segment_timeline(probs: list, times: list):
     mids = [(s + e) * 0.5 for s, e in times]
     pcts = [p * 100.0 for p in probs]
 
-    fig, ax = plt.subplots(figsize=(10.0, 2.4), facecolor="#080B12")
-    ax.set_facecolor("#101522")
-    ax.plot(mids, pcts, color="#42D9FF", marker="o", markersize=4, linewidth=1.6)
-    ax.axhline(50.0, color="#F87171", linestyle="--", linewidth=1.1, alpha=0.9, label="50% Threshold")
-    ax.fill_between(mids, pcts, 0, color="#42D9FF", alpha=0.10)
+    fig, ax = plt.subplots(figsize=(10.0, 2.4), facecolor="#FFFFFF")
+    ax.set_facecolor("#F8F9FB")
+    ax.plot(mids, pcts, color="#111318", marker="o", markersize=4, linewidth=1.6)
+    ax.axhline(50.0, color="#D97706", linestyle="--", linewidth=1.1, alpha=0.9, label="50% Threshold")
+    ax.fill_between(mids, pcts, 0, color="#111318", alpha=0.07)
     ax.set_ylim(0, 105)
-    ax.set_title("Segment-by-Segment Deepfake Probability (4.0s Sliding Windows)", color="#F1F5F9", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Window Center Time (s)", color="#94A3B8", fontsize=8.5)
-    ax.set_ylabel("Fake Prob. (%)", color="#94A3B8", fontsize=8.5)
-    ax.tick_params(colors="#94A3B8", labelsize=8)
+    ax.set_title("Segment-by-Segment Deepfake Probability (4.0s Sliding Windows)", color="#111318", fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Window Center Time (s)", color="#525866", fontsize=8.5)
+    ax.set_ylabel("Fake Prob. (%)", color="#525866", fontsize=8.5)
+    ax.tick_params(colors="#525866", labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#273247")
-    ax.grid(alpha=0.2, color="#384663")
-    ax.legend(loc="upper right", frameon=False, labelcolor="#F87171", fontsize=8)
+        spine.set_color("#E2E5EC")
+    ax.grid(alpha=0.35, color="#CBD5E1")
+    ax.legend(loc="upper right", frameon=False, labelcolor="#D97706", fontsize=8)
     fig.tight_layout()
     return fig
 
 
 def _render_home_page() -> None:
-    render_aura_template("home.html", height=2400)
-    st.markdown("<div style='height:0.75rem'></div>", unsafe_allow_html=True)
-    _, cta_col, _ = st.columns([1.5, 2.0, 1.5])
-    if cta_col.button("Open Detection Studio →", key="landing_bottom_cta", type="primary", use_container_width=True):
-        _navigate("Detection Studio")
+    metrics = load_eval_metrics()
+    acc_str = f"{metrics['accuracy']*100:.2f}%" if metrics else "92.27%"
+    eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
+    samples_str = f"{metrics['n_samples']:,}" if metrics else "4,634"
+
+    st.markdown(
+        """
+        <div style="text-align:center; max-width:780px; margin:0 auto;">
+            <div class="hero-kicker">● VoxGuard · Forensic Voice Intelligence</div>
+            <h1 class="hero-h1">Intelligent Speech <span>Authenticity</span> Detection</h1>
+            <p class="hero-lead" style="margin-left:auto; margin-right:auto;">
+                Upload voice notes, interviews, or phone recordings—or record live on mobile—to verify whether speech is genuine human voice or AI-generated synthesis.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    _, c1, c2, _ = st.columns([1.6, 1.5, 1.4, 1.6])
+    with c1:
+        if st.button("Open Detection Studio →", key="hero_get_started", type="primary", use_container_width=True):
+            _navigate("Detection Studio")
+    with c2:
+        if st.button("Model Architecture", key="hero_arch", type="secondary", use_container_width=True):
+            _navigate("Architecture")
+
+    st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
+    render_conicorn_3d_stage()
+
+    st.markdown(
+        f"""
+        <div class="statement-wrap">
+            <div class="statement-pill">● WHO WE SERVE</div>
+            <div class="statement-text">
+                We help journalists, investigators, and teams
+                <span class="statement-muted">verify speech authenticity across real-world recordings with zero audio retention.</span>
+            </div>
+        </div>
+
+        <div class="grid-3">
+            <div class="ed-card">
+                <div class="stat-num">{acc_str}<span>ACCURACY</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Evaluated on Fake-or-Real benchmark speech clips</div>
+            </div>
+            <div class="ed-card">
+                <div class="stat-num">{eer_str}<span>EER</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Equal Error Rate across balanced genuine &amp; spoof audio</div>
+            </div>
+            <div class="ed-card">
+                <div class="stat-num">{samples_str}<span>CLIPS</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-kicker">01 · Workflow</div>
+            <h2 class="section-title">Three-Stage Forensic Pipeline</h2>
+        </div>
+        <div class="grid-3">
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">01 · Ingestion</div>
+                    <div class="ed-title">Magic-Byte Validation</div>
+                    <div class="ed-body">Verifies container headers (WAV, FLAC, MP3, OGG, M4A, AAC), rejects silent or corrupt streams, and deletes temp files immediately.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">02 · Spectroscopy</div>
+                    <div class="ed-title">Log-Mel Feature Map</div>
+                    <div class="ed-body">Resamples to 16 kHz mono and extracts instance-normalized 128-bin Log-Mel spectrograms across overlapping 4.0s sliding windows.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">03 · Inference</div>
+                    <div class="ed-title">SpecNetCNN Scoring</div>
+                    <div class="ed-body">4-block 2D CNN evaluates every window in a single CPU batch, surfacing peak synthetic timestamps and REAL vs. FAKE probabilities.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-kicker">02 · Applications</div>
+            <h2 class="section-title">Built For High-Trust Verification</h2>
+        </div>
+        <div class="grid-4">
+            <div class="ed-card">
+                <div>
+                    <div class="ed-title">Journalists</div>
+                    <div class="ed-body">Verify leaked audio clips and interview recordings before publication.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-title">Investigators</div>
+                    <div class="ed-body">Inspect segment-level synthetic spikes across longer voice evidence.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-title">Financial &amp; Support</div>
+                    <div class="ed-body">Screen suspicious voice-call recordings for potential cloning fraud.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-title">Individuals</div>
+                    <div class="ed-body">Check unexpected voice notes from messaging apps in seconds.</div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("<div style='height:1.4rem'></div>", unsafe_allow_html=True)
+    st.subheader("Frequently Asked Questions")
+    with st.expander("How does VoxGuard detect AI-generated speech?"):
+        st.markdown(
+            "Every recording is resampled to 16 kHz mono, sliced into overlapping 4.0-second windows, "
+            "converted into 128-bin instance-normalized Log-Mel spectrograms, and scored by a trained "
+            "4-block PyTorch `SpecNetCNN` classifier."
+        )
+    with st.expander("Why does VoxGuard analyze multiple 4-second segments?"):
+        st.markdown(
+            "Longer recordings often contain pauses or natural-sounding intros where synthetic artefacts "
+            "are subtle. Sliding-window inference evaluates the full timeline and aggregates the strongest "
+            "windows so localized TTS or vocoder signatures are not missed."
+        )
+    with st.expander("Are my uploaded audio files stored on the server?"):
+        st.markdown(
+            "No. Uploaded audio is validated in memory, written to a private temporary file only for "
+            "decoding, and deleted immediately after inference completes."
+        )
 
 
 def _render_results(analysis: Dict) -> None:
@@ -344,7 +476,7 @@ def _render_results(analysis: Dict) -> None:
 def _render_detection_page(bundle, db_path: Path) -> None:
     st.header("Audio Detection Studio")
     st.caption(
-        "Upload a speech recording to listen, inspect its acoustic features, and run genuine SpecNetCNN classification."
+        "Upload a speech recording or record live audio to inspect acoustic features and run SpecNetCNN classification."
     )
 
     max_mb = MAX_FILE_SIZE_BYTES // (1024 * 1024)
@@ -395,8 +527,7 @@ def _render_detection_page(bundle, db_path: Path) -> None:
     )
 
     _, btn_col, _ = st.columns([1.5, 2.0, 1.5])
-    analyze_clicked = btn_col.button("Analyze Audio →", type="primary", use_container_width=True)
-    if analyze_clicked:
+    if btn_col.button("Analyze Audio →", type="primary", use_container_width=True):
         with st.spinner("Validating audio and running SpecNetCNN sliding-window inference…"):
             try:
                 with temporary_audio_file(raw_bytes, ext) as tmp_path:
@@ -459,8 +590,7 @@ def _render_detection_page(bundle, db_path: Path) -> None:
 def _render_history_page(db_path: Path) -> None:
     st.header("Session Analysis History")
     st.caption(
-        "Metadata is stored in a session-scoped SQLite database. "
-        "Uploaded audio recordings are never retained."
+        "Metadata is stored in a session-scoped SQLite database. Uploaded audio recordings are never retained."
     )
 
     entries = list_entries(db_path)
@@ -470,27 +600,24 @@ def _render_history_page(db_path: Path) -> None:
             _navigate("Detection Studio")
         return
 
-    real_count = sum(1 for e in entries if e["prediction"] == "REAL")
-    fake_count = len(entries) - real_count
-
-    s1, s2, s3 = st.columns(3)
-    s1.metric("Total Analyses", len(entries))
-    s2.metric("REAL Predictions", real_count)
-    s3.metric("FAKE Predictions", fake_count)
-
-    import csv
-    import io
+    stats = get_summary_stats(db_path)
+    s1, s2, s3, s4 = st.columns(4)
+    s1.metric("Total Analyses", stats["total"])
+    s2.metric("REAL Predictions", stats["real_count"])
+    s3.metric("FAKE Predictions", stats["fake_count"])
+    s4.metric("Avg. Confidence", f"{stats['avg_confidence']*100:.1f}%")
 
     csv_buf = io.StringIO()
-    writer = csv.DictWriter(
-        csv_buf,
-        fieldnames=["id", "created_at", "filename", "duration_sec", "prediction", "confidence", "real_probability", "fake_probability", "inference_ms"],
-    )
+    fieldnames = [
+        "id", "created_at", "filename", "duration_sec", "prediction",
+        "confidence", "real_probability", "fake_probability", "inference_ms",
+    ]
+    writer = csv.DictWriter(csv_buf, fieldnames=fieldnames)
     writer.writeheader()
     for row in entries:
-        writer.writerow({k: row.get(k) for k in writer.fieldnames})
+        writer.writerow({k: row.get(k) for k in fieldnames})
 
-    act1, act2 = st.columns([1, 1])
+    act1, act2, _ = st.columns([1.4, 1.4, 2.2])
     with act1:
         st.download_button(
             "Export CSV Report",
@@ -504,6 +631,7 @@ def _render_history_page(db_path: Path) -> None:
             clear_entries(db_path)
             st.rerun()
 
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     for row in entries:
         col_info, col_del = st.columns([6, 1])
         with col_info:
@@ -515,13 +643,25 @@ def _render_history_page(db_path: Path) -> None:
                 f"{row['duration_sec']:.2f}s · {row['created_at']}"
             )
         with col_del:
-            if st.button("Delete", key=f"del_{row['id']}"):
+            if st.button("Delete", key=f"del_{row['id']}", use_container_width=True):
                 delete_entry(db_path, row["id"])
                 st.rerun()
 
 
 def _render_architecture_page() -> None:
-    render_aura_template("technology.html", height=1450)
+    st.header("Architecture & Model Benchmarks")
+    st.markdown(
+        """
+        VoxGuard runs the **SpecNetCNN** deepfake speech detector from
+        [`Ruthwik2/deepfake-audio-detection`](https://github.com/Ruthwik2/deepfake-audio-detection)
+        using its trained checkpoint (`models/best_model.pt`) and exact training-time preprocessing:
+
+        - **Model**: 4-block VGG-style 2D CNN (`32 -> 64 -> 128 -> 128` channels, BatchNorm, ReLU, MaxPool2d, Dropout2d) with `AdaptiveAvgPool2d(1)` and a 2-class linear head (`0 = Genuine / REAL`, `1 = Deepfake / FAKE`).
+        - **Preprocessing**: Mono resampling to `16,000 Hz`, `4.0s` analysis windows (`64,000` samples) with `2.0s` sliding-window hop for longer clips.
+        - **Spectrogram Features**: `128`-bin Log-Mel spectrogram (`n_fft=1024`, `hop_length=256`, `fmin=20 Hz`, `fmax=8000 Hz`, `top_db=80.0`) with per-clip instance normalization.
+        """
+    )
+
     metrics = load_eval_metrics()
     if metrics:
         st.subheader("Recorded Test Metrics (Fake-or-Real Dataset)")
@@ -530,6 +670,17 @@ def _render_architecture_page() -> None:
         m2.metric("Equal Error Rate (EER)", f"{metrics['eer']*100:.2f}%")
         m3.metric("Macro F1", f"{metrics['f1_macro']*100:.2f}%")
         m4.metric("Test Samples", f"{metrics['n_samples']:,}")
+
+    st.subheader("SpecNetCNN Layer Specification")
+    st.table(
+        [
+            {"Stage": "ConvBlock 1", "Configuration": "Conv2d(1→32, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 32, 64, 125)"},
+            {"Stage": "ConvBlock 2", "Configuration": "Conv2d(32→64, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 64, 32, 62)"},
+            {"Stage": "ConvBlock 3", "Configuration": "Conv2d(64→128, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 128, 16, 31)"},
+            {"Stage": "ConvBlock 4", "Configuration": "Conv2d(128→128, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 128, 8, 15)"},
+            {"Stage": "Global Pool & Head", "Configuration": "AdaptiveAvgPool2d(1) → Linear(128→64) → Linear(64→2)", "Output Shape": "(B, 2) Logits"},
+        ]
+    )
 
     fig_files = [
         ("Confusion Matrix", FIGURES_DIR / "confusion_matrix.png"),
@@ -543,9 +694,29 @@ def _render_architecture_page() -> None:
         for idx, (title, fig_path) in enumerate(existing_figs):
             cols[idx].image(str(fig_path), caption=title, use_container_width=True)
 
+    st.subheader("Acknowledgements")
+    st.markdown(
+        """
+        - **Primary Base Project & Model**: [`Ruthwik2/deepfake-audio-detection`](https://github.com/Ruthwik2/deepfake-audio-detection)
+        - **Reference Projects**: [`MuradMu/Fake-Audio-Detection`](https://github.com/MuradMu/Fake-Audio-Detection) and [`disha2005-stack/deepfake-voice-detection`](https://github.com/disha2005-stack/deepfake-voice-detection)
+        """
+    )
+
 
 def _render_security_page() -> None:
-    render_aura_template("about.html", height=1300)
+    st.header("Security, Privacy & Methodology")
+    st.markdown(
+        """
+        **VoxGuard AI** is engineered for privacy-preserving, zero-retention audio inspection:
+
+        - **Magic-Byte Header Validation**: Never trusts file extensions alone; verifies container signatures before decoding.
+        - **Silence & Integrity Checks**: Rejects empty, corrupted, NaN/Inf, or pure-silence recordings before inference.
+        - **Bounded Resource Limits**: Enforces a `15 MB` upload cap and `0.1s – 120s` duration limits to protect free-tier CPU/memory budgets.
+        - **Zero Audio Retention**: Uploaded recordings are written to a private temporary file only for decoding and deleted immediately in a `finally` block.
+        - **Session-Scoped Isolation**: History metadata is stored in a per-session SQLite database so concurrent users on Streamlit Community Cloud never see each other's data.
+        """
+    )
+
     st.subheader("Validated Container Signatures")
     st.table(
         [
@@ -558,12 +729,16 @@ def _render_security_page() -> None:
         ]
     )
 
+    st.markdown(
+        f'<div class="disclaimer-box"><strong>Forensic Disclaimer:</strong> {DISCLAIMER_TEXT}</div>',
+        unsafe_allow_html=True,
+    )
+
 
 def main() -> None:
     inject_global_styles()
     db_path = _init_session()
 
-    # Initial session preloader (shown once on first boot, then cached)
     if not st.session_state["booted"]:
         boot_slot = st.empty()
         with boot_slot.container():
@@ -572,7 +747,7 @@ def main() -> None:
             get_model_bundle(DEFAULT_MODEL)
         except Exception:
             pass
-        time.sleep(0.9)
+        time.sleep(0.85)
         st.session_state["booted"] = True
         boot_slot.empty()
 

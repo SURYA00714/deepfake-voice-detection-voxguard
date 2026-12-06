@@ -113,4 +113,27 @@ def clear_entries(db_path: Path) -> None:
     if not db_path.exists():
         return
     with _connect(db_path) as conn:
-        conn.execute("DELETE FROM analyses")
+        connection = conn
+        connection.execute("DELETE FROM analyses")
+
+
+def get_summary_stats(db_path: Path) -> Dict:
+    """Return aggregate session counts, average confidence, and total duration."""
+    entries = list_entries(db_path)
+    total = len(entries)
+    if total == 0:
+        return {
+            "total": 0,
+            "real_count": 0,
+            "fake_count": 0,
+            "avg_confidence": 0.0,
+            "total_duration_sec": 0.0,
+        }
+    real_count = sum(1 for e in entries if e["prediction"] == "REAL")
+    return {
+        "total": total,
+        "real_count": real_count,
+        "fake_count": total - real_count,
+        "avg_confidence": sum(float(e["confidence"]) for e in entries) / total,
+        "total_duration_sec": sum(float(e["duration_sec"]) for e in entries),
+    }

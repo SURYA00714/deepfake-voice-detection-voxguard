@@ -142,10 +142,10 @@ def predict_waveform_segments(
     feats = [waveform_to_logmel(seg, bundle.audio_cfg, bundle.feat_cfg) for seg in segments]
     batch = torch.from_numpy(np.stack(feats, axis=0)).unsqueeze(1).float().to(bundle.device)
 
-    with torch.no_grad():
+    with torch.inference_mode():
         probs = torch.softmax(bundle.model(batch), dim=1).detach().cpu().numpy()
 
-    p_fake_list = [float(p[1]) for p in probs]
+    p_fake_list = [float(np.clip(p[1], 0.0, 1.0)) for p in probs]
     k = min(3, len(p_fake_list))
     top_k_sorted = sorted(p_fake_list, reverse=True)[:k]
     p_fake = float(np.mean(top_k_sorted))

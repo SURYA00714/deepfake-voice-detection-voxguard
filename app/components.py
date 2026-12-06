@@ -1,60 +1,34 @@
 """
-VoxGuard AI — Hear Beyond Reality Design System & 3D Acoustic Canvas.
+VoxGuard AI — Conicorn-Inspired Light Editorial Design System & 3D Acoustic Stage.
 
-Applies the exact dark-mode acoustic forensics tokens from
-stitch_auravoice_ai_forensics_platform.zip (#080B12 / #151C2B / #273247 / #42D9FF /
-#477BFF / #9670FF) with full-width CSS Grid alignment and zero-sandbox-error 3D WebGL.
+Cool platinum canvas (#F2F3F6), crisp white elevated cards (#FFFFFF), obsidian
+ink (#111318), Plus Jakarta Sans + Inter + JetBrains Mono typography, equal-height
+CSS Grid layouts, and a pure Three.js 3D Acoustic Harmonic Field (zero iframe navigation).
 """
 from __future__ import annotations
-
-from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
-
-
-def render_aura_template(template_name: str, height: int = 2200) -> None:
-    """Render an exact Stitch AuraVoice HTML template inside Streamlit."""
-    tpl_path = TEMPLATES_DIR / template_name
-    if not tpl_path.exists():
-        st.error(f"Template not found: {template_name}")
-        return
-    html = tpl_path.read_text(encoding="utf-8")
-    # Hide embedded multi-page <header> and broken relative ../mp-* links so
-    # Streamlit's native topbar handles all navigation cleanly without sandbox errors.
-    override_css = """
-    <style>
-      header, nav[aria-label*="Mobile"], a[href*="../mp-"] { display: none !important; }
-      body { background-color: #080B12 !important; }
-    </style>
-    """
-    html = html.replace("</head>", f"{override_css}\n</head>", 1)
-    components.html(html, height=height, scrolling=True)
-
 
 GLOBAL_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
-    --surface: #080B12;
-    --surface-secondary: #101522;
-    --surface-card: #151C2B;
-    --surface-elevated: #1C2538;
-    --on-surface: #F1F5F9;
-    --on-surface-muted: #94A3B8;
-    --outline: #273247;
-    --outline-strong: #384663;
-    --primary: #42D9FF;
-    --on-primary: #001F27;
-    --secondary: #477BFF;
-    --tertiary: #9670FF;
-    --real: #1F7A53;
-    --real-text: #4ADE80;
-    --fake: #C93B3B;
-    --fake-text: #F87171;
+    --bg-canvas: #F2F3F6;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #E6E8EE;
+    --ink-primary: #111318;
+    --ink-secondary: #525866;
+    --ink-muted: #8B92A2;
+    --border-hairline: rgba(17, 19, 24, 0.08);
+    --border-strong: rgba(17, 19, 24, 0.16);
+    --status-real: #059669;
+    --status-real-bg: #ECFDF5;
+    --status-fake: #DC2626;
+    --status-fake-bg: #FEF2F2;
+    --status-warn: #D97706;
 }
 
 /* Strip Streamlit default chrome */
@@ -68,19 +42,19 @@ footer {
 }
 
 html, body, [class*="css"] {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    color: var(--on-surface);
-    background-color: var(--surface);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink-primary);
+    background-color: var(--bg-canvas);
 }
 
 .stApp {
-    background-color: var(--surface);
+    background-color: var(--bg-canvas);
 }
 
 .block-container {
-    max-width: 1320px;
-    padding-top: 1.1rem;
-    padding-bottom: 4rem;
+    max-width: 1180px;
+    padding-top: 1.2rem;
+    padding-bottom: 4.5rem;
 }
 
 [data-testid="stHorizontalBlock"] {
@@ -88,16 +62,16 @@ html, body, [class*="css"] {
 }
 
 h1, h2, h3, h4, .display-font {
-    font-family: 'Space Grotesk', system-ui, sans-serif !important;
-    letter-spacing: -0.025em;
-    color: var(--on-surface);
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+    letter-spacing: -0.03em;
+    color: var(--ink-primary);
 }
 
 code, .mono {
     font-family: 'JetBrains Mono', monospace !important;
 }
 
-/* Unified Pill Button System */
+/* Unified Pill Button System (44px touch targets, zero line wrapping) */
 .stButton > button, .stDownloadButton > button {
     min-height: 44px !important;
     height: 44px !important;
@@ -110,29 +84,30 @@ code, .mono {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .stButton > button[kind="primary"] {
-    background-color: var(--primary) !important;
-    color: var(--on-primary) !important;
-    border: 1px solid var(--primary) !important;
-    box-shadow: 0 4px 16px rgba(66, 217, 255, 0.22) !important;
+    background-color: #111318 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #111318 !important;
+    box-shadow: 0 4px 14px rgba(17, 19, 24, 0.16) !important;
 }
 .stButton > button[kind="primary"]:hover {
-    background-color: #6EE4FF !important;
-    border-color: #6EE4FF !important;
+    background-color: #252A34 !important;
+    border-color: #252A34 !important;
     transform: translateY(-1px);
 }
 
 .stButton > button[kind="secondary"], .stDownloadButton > button {
-    background-color: var(--surface-card) !important;
-    color: var(--on-surface) !important;
-    border: 1px solid var(--outline) !important;
+    background-color: #FFFFFF !important;
+    color: #111318 !important;
+    border: 1px solid var(--border-hairline) !important;
+    box-shadow: 0 1px 2px rgba(17, 19, 24, 0.03) !important;
 }
 .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover {
-    background-color: var(--surface-elevated) !important;
-    border-color: var(--outline-strong) !important;
+    background-color: #F8F9FB !important;
+    border-color: var(--border-strong) !important;
     transform: translateY(-1px);
 }
 
@@ -145,34 +120,101 @@ code, .mono {
 .nav-mark {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(66, 217, 255, 0.18), rgba(71, 123, 255, 0.18));
-    border: 1px solid rgba(66, 217, 255, 0.45);
-    color: var(--primary);
+    border-radius: 9999px;
+    background: #111318;
+    color: #FFFFFF;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
-    font-size: 0.95rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 0.92rem;
 }
 .nav-name {
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
     font-size: 1.05rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--on-surface);
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
 }
 .nav-sub {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.65rem;
-    color: var(--primary);
+    color: var(--ink-secondary);
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
-/* Precision Forensic Cards & Equal-Height Grids */
+/* Editorial Hero Banner */
+.hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-hairline);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-primary);
+    margin-bottom: 1rem;
+}
+.hero-h1 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(2.15rem, 4.2vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: #111318;
+    margin: 0 0 0.9rem 0;
+}
+.hero-h1 span {
+    color: #525866;
+}
+.hero-lead {
+    font-size: 1.03rem;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    max-width: 660px;
+    margin: 0 0 1.4rem 0;
+}
+
+/* Editorial Statement */
+.statement-wrap {
+    text-align: center;
+    max-width: 780px;
+    margin: 2.5rem auto 2rem auto;
+    padding: 0 1rem;
+}
+.statement-pill {
+    display: inline-block;
+    padding: 0.28rem 0.85rem;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-hairline);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    margin-bottom: 0.95rem;
+}
+.statement-text {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.24;
+    letter-spacing: -0.03em;
+    color: #111318;
+}
+.statement-muted {
+    color: #8B92A2;
+}
+
+/* Equal-Height CSS Grids */
 .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -201,63 +243,97 @@ code, .mono {
     .block-container { padding-top: 0.75rem; padding-left: 0.85rem; padding-right: 0.85rem; }
 }
 
+.section-header {
+    margin: 2.25rem 0 1rem 0;
+}
+.section-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.25rem;
+}
+.section-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ink-primary);
+    margin: 0;
+}
+
 .ed-card {
-    background: var(--surface-card);
-    border: 1px solid var(--outline);
-    border-radius: 14px;
-    padding: 1.35rem 1.45rem;
-    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    background: #FFFFFF;
+    border: 1px solid var(--border-hairline);
+    border-radius: 18px;
+    padding: 1.4rem 1.5rem;
+    box-shadow: 0 1px 2px rgba(17, 19, 24, 0.03), 0 8px 24px -6px rgba(17, 19, 24, 0.05);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
 }
 .ed-card:hover {
-    border-color: var(--outline-strong);
-    background: var(--surface-elevated);
     transform: translateY(-2px);
+    box-shadow: 0 2px 6px rgba(17, 19, 24, 0.04), 0 14px 32px -6px rgba(17, 19, 24, 0.08);
 }
 .ed-kicker {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
-    color: var(--primary);
+    color: var(--ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-weight: 600;
     margin-bottom: 0.45rem;
 }
 .ed-title {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.08rem;
-    font-weight: 600;
-    color: var(--on-surface);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink-primary);
     margin-bottom: 0.4rem;
 }
 .ed-body {
-    font-size: 0.89rem;
+    font-size: 0.9rem;
     line-height: 1.58;
-    color: var(--on-surface-muted);
+    color: var(--ink-secondary);
 }
 
-/* Verdict & Studio Cards */
+.stat-num {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(1.8rem, 2.8vw, 2.35rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #111318;
+}
+.stat-num span {
+    color: #8B92A2;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-left: 0.3rem;
+}
+
+/* Studio Verdict Cards */
 .verdict-card {
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 1.25rem 1.4rem;
     margin: 0.85rem 0 1.2rem 0;
     border: 1px solid;
 }
 .verdict-real {
-    background: rgba(31, 122, 83, 0.14);
-    border-color: rgba(74, 222, 128, 0.4);
-    color: #F0FDF4;
+    background: var(--status-real-bg);
+    border-color: rgba(5, 150, 105, 0.3);
+    color: #065F46;
 }
 .verdict-fake {
-    background: rgba(201, 59, 59, 0.15);
-    border-color: rgba(248, 113, 113, 0.4);
-    color: #FEF2F2;
+    background: var(--status-fake-bg);
+    border-color: rgba(220, 38, 38, 0.3);
+    color: #991B1B;
 }
 .verdict-label {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 1.35rem;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -265,24 +341,24 @@ code, .mono {
 .verdict-sub {
     font-size: 0.92rem;
     margin-top: 0.25rem;
-    color: #CBD5E1;
+    opacity: 0.9;
 }
 .meta-box {
-    background: var(--surface-card);
-    border: 1px solid var(--outline);
+    background: #FFFFFF;
+    border: 1px solid var(--border-hairline);
     border-radius: 12px;
     padding: 0.85rem 1.1rem;
     font-size: 0.85rem;
-    color: var(--on-surface-muted);
+    color: var(--ink-secondary);
     margin-top: 0.5rem;
 }
 .disclaimer-box {
-    background: var(--surface-secondary);
-    border: 1px solid var(--outline);
-    border-left: 3px solid var(--primary);
+    background: #FFFFFF;
+    border: 1px solid var(--border-hairline);
+    border-left: 3px solid var(--status-warn);
     padding: 0.85rem 1.1rem;
     border-radius: 10px;
-    color: #CBD5E1;
+    color: var(--ink-secondary);
     font-size: 0.85rem;
     margin-top: 0.9rem;
 }
@@ -294,7 +370,7 @@ def inject_global_styles() -> None:
     st.markdown(
         """
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-        <meta name="theme-color" content="#080B12">
+        <meta name="theme-color" content="#F2F3F6">
         <meta name="apple-mobile-web-app-capable" content="yes">
         """,
         unsafe_allow_html=True,
@@ -303,44 +379,44 @@ def inject_global_styles() -> None:
 
 
 def render_loading_screen() -> None:
-    """Minimal Hear-Beyond-Reality initialization screen shown once per session."""
+    """Minimal Conicorn light-studio initialization screen shown once per session."""
     html = """
     <div style="
-        background: radial-gradient(circle at 50% 40%, #151C2B 0%, #080B12 85%);
-        border: 1px solid #273247;
-        border-radius: 16px;
+        background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #E7E9EF 100%);
+        border: 1px solid rgba(17, 19, 24, 0.08);
+        border-radius: 22px;
         padding: 52px 24px;
         text-align: center;
-        color: #F1F5F9;
+        color: #111318;
         font-family: 'Inter', -apple-system, sans-serif;
+        box-shadow: 0 12px 40px rgba(17, 19, 24, 0.06);
     ">
         <div style="
-            width: 44px; height: 44px; margin: 0 auto 16px auto;
+            width: 42px; height: 42px; margin: 0 auto 16px auto;
             border-radius: 50%;
-            border: 2.5px solid #273247;
-            border-top-color: #42D9FF;
+            border: 2.5px solid rgba(17, 19, 24, 0.12);
+            border-top-color: #111318;
             animation: spin 0.8s linear infinite;
         "></div>
-        <div style="font-family: monospace; font-size: 11px; color: #42D9FF; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;">
-            VOXGUARD · HEAR BEYOND REALITY
+        <div style="font-family: monospace; font-size: 11px; color: #525866; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;">
+            VOXGUARD STUDIO
         </div>
-        <h2 style="margin: 8px 0 6px 0; font-size: 20px; font-weight: 700;">
-            Initializing Acoustic Forensics Engine
+        <h2 style="margin: 8px 0 6px 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
+            Preparing Acoustic Forensics Engine
         </h2>
-        <p style="margin: 0 auto; max-width: 390px; font-size: 13px; color: #94A3B8;">
-            Loading SpecNetCNN weights and 16 kHz Log-Mel spectrogram pipeline…
+        <p style="margin: 0 auto; max-width: 380px; font-size: 13px; color: #525866;">
+            Loading SpecNetCNN weights and 16 kHz Log-Mel pipeline…
         </p>
         <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
     </div>
     """
-    components.html(html, height=250)
+    components.html(html, height=255)
 
 
-def render_3d_acoustic_canvas() -> None:
+def render_conicorn_3d_stage() -> None:
     """
-    Pure Three.js Interactive 3D Acoustic Frequency Field & Harmonic Rings
-    styled in the Hear Beyond Reality palette (#080B12 / #42D9FF / #477BFF / #9670FF).
-    Zero parent-frame navigation calls.
+    Pure Three.js 3D Acoustic Frequency Field & Harmonic Rings inside a
+    Conicorn Light Editorial stage (#FFFFFF -> #E6E8EE). Zero iframe navigation.
     """
     html = """
     <!DOCTYPE html>
@@ -356,25 +432,29 @@ def render_3d_acoustic_canvas() -> None:
       .stage-3d {
         position: relative;
         width: 100%;
-        height: 410px;
-        border-radius: 16px;
+        height: 390px;
+        border-radius: 22px;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 42%, #151C2B 0%, #101522 55%, #080B12 100%);
-        border: 1px solid #273247;
+        background: radial-gradient(circle at 50% 44%, #FFFFFF 0%, #ECEEF2 58%, #E1E4EB 100%);
+        border: 1px solid rgba(17, 19, 24, 0.08);
+        box-shadow: 0 18px 50px -15px rgba(17, 19, 24, 0.08);
       }
       #gl-canvas { width: 100%; height: 100%; display: block; }
       .stage-hud {
         position: absolute; bottom: 14px; left: 18px; right: 18px;
         display: flex; justify-content: space-between; align-items: center;
-        font-family: monospace; font-size: 11px; color: #94A3B8;
+        font-family: monospace; font-size: 11px; color: #525866;
         pointer-events: none;
       }
       .hud-tag {
-        background: rgba(8, 11, 18, 0.85); border: 1px solid #273247;
-        padding: 4px 12px; border-radius: 999px; color: #42D9FF; font-weight: 600;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(17, 19, 24, 0.1);
+        padding: 5px 12px; border-radius: 999px;
+        color: #111318; font-weight: 600;
       }
       @media (max-width: 600px) {
-        .stage-3d { height: 290px; }
+        .stage-3d { height: 270px; border-radius: 18px; }
+        .stage-hud { font-size: 10px; }
       }
     </style>
     </head>
@@ -399,8 +479,8 @@ def render_3d_acoustic_canvas() -> None:
             renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
           } catch (e) { return; }
 
-          const w = stage.clientWidth || 880;
-          const h = stage.clientHeight || 410;
+          const w = stage.clientWidth || 860;
+          const h = stage.clientHeight || 390;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.setSize(w, h, false);
 
@@ -409,7 +489,7 @@ def render_3d_acoustic_canvas() -> None:
           camera.position.set(0, 1.85, 5.6);
           camera.lookAt(0, -0.2, 0);
 
-          const cols = 58, rows = 36;
+          const cols = 56, rows = 34;
           const gridGeo = new THREE.BufferGeometry();
           const posArr = new Float32Array(cols * rows * 3);
           let k = 0;
@@ -422,11 +502,10 @@ def render_3d_acoustic_canvas() -> None:
             }
           }
           gridGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-          const gridMat = new THREE.PointsMaterial({ color: 0x42D9FF, size: 0.055, transparent: true, opacity: 0.72 });
+          const gridMat = new THREE.PointsMaterial({ color: 0x111318, size: 0.052, transparent: true, opacity: 0.42 });
           const waveGrid = new THREE.Points(gridGeo, gridMat);
           scene.add(waveGrid);
 
-          const ringColors = [0x42D9FF, 0x477BFF, 0x9670FF];
           const rings = [];
           [1.25, 1.85, 2.45].forEach((rad, i) => {
             const pts = 96;
@@ -439,7 +518,7 @@ def render_3d_acoustic_canvas() -> None:
               rPos[p * 3 + 2] = Math.sin(a) * rad;
             }
             rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
-            const rMat = new THREE.LineBasicMaterial({ color: ringColors[i], transparent: true, opacity: 0.55 - i * 0.12 });
+            const rMat = new THREE.LineBasicMaterial({ color: 0x111318, transparent: true, opacity: 0.28 - i * 0.07 });
             const loop = new THREE.LineLoop(rGeo, rMat);
             scene.add(loop);
             rings.push({ loop, rGeo, rMat, pts, idx: i });
@@ -486,7 +565,7 @@ def render_3d_acoustic_canvas() -> None:
           animate();
 
           function onResize() {
-            const nw = stage.clientWidth || 880, nh = stage.clientHeight || 410;
+            const nw = stage.clientWidth || 860, nh = stage.clientHeight || 390;
             camera.aspect = nw / nh;
             camera.updateProjectionMatrix();
             renderer.setSize(nw, nh, false);
@@ -504,4 +583,4 @@ def render_3d_acoustic_canvas() -> None:
     </body>
     </html>
     """
-    components.html(html, height=425)
+    components.html(html, height=405)

@@ -25,6 +25,7 @@ from app.history import (  # noqa: E402
     add_entry,
     clear_entries,
     delete_entry,
+    get_summary_stats,
     init_db,
     list_entries,
 )
@@ -88,6 +89,18 @@ def test_reject_too_short_or_corrupt_audio():
         with pytest.raises(AudioValidationError):
             inspect_audio_file(tmp_path, "corrupt.wav", len(corrupt_wav))
 
+    # Pure silence should also be rejected
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(np.zeros(16000, dtype=np.int16).tobytes())
+    silent_wav = buf.getvalue()
+    with temporary_audio_file(silent_wav, ".wav") as tmp_path:
+        with pytest.raises(AudioValidationError, match="silence"):
+            inspect_audio_file(tmp_path, "silent.wav", len(silent_wav))
+
 
 def test_real_checkpoint_inference():
     model_path = ROOT / "models" / "best_model.pt"
@@ -144,6 +157,12 @@ def test_sqlite_history_crud(tmp_path):
     rows = list_entries(db_path)
     assert [r["id"] for r in rows] == [id2, id1]
     assert rows[0]["prediction"] == "FAKE"
+
+    stats = get_summary_stats(db_path)
+    assert stats["total"] == 2
+    assert stats["real_count"] == 1
+    assert stats["fake_count"] == 1
+    assert stats["avg_confidence"] == pytest.approx(0.91, abs=1e-4)
 
     delete_entry(db_path, id2)
     rows = list_entries(db_path)

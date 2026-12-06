@@ -149,6 +149,11 @@ def inspect_audio_file(path: str, filename: str, size_bytes: int) -> Tuple[Audio
     if not np.isfinite(y).all():
         raise AudioValidationError("Audio contains invalid (NaN/Inf) samples.")
 
+    if float(np.max(np.abs(y))) < 1e-6:
+        raise AudioValidationError(
+            "Audio contains only silence. Please upload or record audible speech."
+        )
+
     meta = AudioMetadata(
         filename=filename,
         size_bytes=size_bytes,
