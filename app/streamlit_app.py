@@ -562,12 +562,21 @@ def _render_history_section(db_path: Path) -> None:
                 st.rerun()
 
 
-def _render_architecture_section() -> None:
+def _render_architecture_section(bundle) -> None:
+    import math
+    import torch
+
+    model = bundle.model
+    audio_cfg = bundle.audio_cfg
+    feat_cfg = bundle.feat_cfg
+    total_params = sum(p.numel() for p in model.parameters())
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+
     st.markdown(
         """
         <div class="section-header">
             <div class="section-kicker">Stage 05 · Backend Architecture &amp; Technical Specifications</div>
-            <h2 class="section-title">SpecNetCNN Signal Processing &amp; Security Pipeline</h2>
+            <h2 class="section-title">SpecNetCNN Signal Processing &amp; Live Introspection</h2>
         </div>
         """,
         unsafe_allow_html=True,
@@ -579,6 +588,33 @@ def _render_architecture_section() -> None:
         with zero external inference APIs.
         """
     )
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Model Parameters", f"{total_params:,}")
+    k2.metric("Trainable Params", f"{trainable_params:,}")
+    k3.metric("Input Sample Rate", f"{audio_cfg.sample_rate:,} Hz")
+    k4.metric("Mel Filterbanks", f"{feat_cfg.n_mels} bins")
+
+    st.subheader("Interactive Sliding-Window & Live CPU Tensor Benchmark")
+    sim_dur = st.slider("Simulated Clip Duration (seconds)", min_value=1.0, max_value=60.0, value=8.0, step=0.5, key="arch_sim_dur")
+    win_sec = audio_cfg.num_samples / audio_cfg.sample_rate
+    hop_sec = win_sec / 2.0
+    n_windows = 1 if sim_dur <= win_sec else 1 + math.ceil((sim_dur - win_sec) / hop_sec)
+    n_frames = 1 + audio_cfg.num_samples // feat_cfg.hop_length
+
+    s1, s2, s3 = st.columns(3)
+    s1.metric("Sliding Windows", f"{n_windows}")
+    s2.metric("Batch Tensor Shape", f"({n_windows}, 1, {feat_cfg.n_mels}, {n_frames})")
+    s3.metric("Window / Hop", f"{win_sec:.1f}s / {hop_sec:.1f}s")
+
+    if st.button("Run Live CPU Tensor Benchmark →", key="arch_bench_btn", type="primary"):
+        t0 = time.perf_counter()
+        dummy = torch.randn(n_windows, 1, feat_cfg.n_mels, n_frames)
+        with torch.inference_mode():
+            logits = model(dummy)
+            probs = torch.softmax(logits, dim=-1)
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        st.success(f"Executed real PyTorch forward pass on `{tuple(dummy.shape)}` in **{dt_ms:.2f} ms** on CPU (output shape `{tuple(probs.shape)}`).")
 
     st.markdown(
         """
@@ -697,6 +733,29 @@ def _render_security_section() -> None:
         unsafe_allow_html=True,
     )
 
+    st.subheader("Live Magic-Byte & Container Validator Sandbox")
+    sec_cols = st.columns([2, 1])
+    sec_file = sec_cols[0].file_uploader(
+        "Drop any file to inspect its binary magic header & validation result",
+        key="sec_probe_upload",
+    )
+    if sec_cols[1].button("Test Spoofed .wav Header", key="sec_spoof_test", use_container_width=True):
+        spoof_bytes = b"<html><script>alert(1)</script></html>"
+        try:
+            validate_upload_bytes(spoof_bytes, "fake_payload.wav")
+        except AudioValidationError as exc:
+            st.error(f"Blocked spoofed file (`fake_payload.wav`): {exc}")
+            st.code(f"Hex header: {spoof_bytes[:16].hex(' ')}", language="text")
+
+    if sec_file is not None:
+        raw_probe = sec_file.getvalue()
+        st.code(f"Filename: {sec_file.name}\nSize: {len(raw_probe):,} bytes\nFirst 16 bytes (hex): {raw_probe[:16].hex(' ')}", language="text")
+        try:
+            safe_probe, suffix_probe = validate_upload_bytes(raw_probe, sec_file.name)
+            st.success(f"Container header verified for `{safe_probe}` (`{suffix_probe}`).")
+        except AudioValidationError as exc:
+            st.error(f"Rejected by Ingestion Guard: {exc}")
+
 
 def _render_home_page(theme_mode: str, pages_map: Dict[str, st.Page]) -> None:
     metrics = load_eval_metrics()
@@ -770,11 +829,11 @@ def main() -> None:
 
     def _pg_lab() -> None:
         _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
-        render_lab_page(theme_mode, _chart_palette, _plot_logmel)
+        render_lab_page(bundle, theme_mode, _chart_palette, _plot_logmel)
 
     def _pg_compare() -> None:
         _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
-        render_compare_page(bundle, theme_mode)
+        render_compare_page(bundle, theme_mode, _plot_logmel)
 
     def _pg_history() -> None:
         _render_submenu(pages_map, OPS_SUITE, theme_mode)
@@ -782,7 +841,7 @@ def main() -> None:
 
     def _pg_model() -> None:
         _render_submenu(pages_map, MODEL_SUITE, theme_mode)
-        _render_architecture_section()
+        _render_architecture_section(bundle)
 
     def _pg_benchmarks() -> None:
         _render_submenu(pages_map, MODEL_SUITE, theme_mode)
