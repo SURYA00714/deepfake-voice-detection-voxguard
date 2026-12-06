@@ -39,7 +39,6 @@ from app.audio_utils import (  # noqa: E402
 from app.components import (  # noqa: E402
     inject_global_styles,
     render_conicorn_3d_stage,
-    render_loading_screen,
 )
 from app.history import (  # noqa: E402
     add_entry,
@@ -158,7 +157,8 @@ def _render_navbar() -> None:
     theme_mode = st.session_state.get("theme", "light")
     theme_label = "☀️ Studio" if theme_mode == "amoled" else "🌙 AMOLED"
 
-    col_brand, col_nav, col_theme = st.columns([2.1, 4.7, 1.2])
+    # Row 1: Brand (left) + Theme Toggle (right) — stays single-line on mobile & desktop
+    col_brand, col_theme = st.columns([3.2, 1.2])
     with col_brand:
         st.markdown(
             """
@@ -172,24 +172,25 @@ def _render_navbar() -> None:
             """,
             unsafe_allow_html=True,
         )
+    with col_theme:
+        if st.button(theme_label, key="theme_toggle_btn", type="secondary", use_container_width=True):
+            _toggle_theme()
+
+    # Row 2: Clean 5-pill navigation bar (zero truncation on 360px mobile)
     nav_items = [
-        ("Home", "Overview", 1),
+        ("Home", "Home", 1),
         ("Detection Studio", "Studio", 2),
         ("Analysis History", "History", 4),
         ("Architecture", "Model", 5),
         ("Security", "Security", 5),
     ]
-    with col_nav:
-        nav_cols = st.columns(len(nav_items))
-        for idx, (page_name, label, min_stage) in enumerate(nav_items):
-            btn_type = "primary" if current == page_name else "secondary"
-            if nav_cols[idx].button(label, key=f"nav_{page_name}", type=btn_type, use_container_width=True):
-                _navigate(page_name, min_stage=min_stage)
-    with col_theme:
-        if st.button(theme_label, key="theme_toggle_btn", type="secondary", use_container_width=True):
-            _toggle_theme()
+    nav_cols = st.columns(len(nav_items))
+    for idx, (page_name, label, min_stage) in enumerate(nav_items):
+        btn_type = "primary" if current == page_name else "secondary"
+        if nav_cols[idx].button(label, key=f"nav_{page_name}", type=btn_type, use_container_width=True):
+            _navigate(page_name, min_stage=min_stage)
 
-    st.markdown("<div style='height:0.2rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.15rem'></div>", unsafe_allow_html=True)
 
 
 def _chart_palette(theme_mode: str) -> Dict[str, str]:
@@ -802,18 +803,6 @@ def main() -> None:
     db_path = _init_session()
     theme_mode = st.session_state.get("theme", "light")
     inject_global_styles(theme_mode)
-
-    if not st.session_state["booted"]:
-        boot_slot = st.empty()
-        with boot_slot.container():
-            render_loading_screen(theme_mode)
-        try:
-            get_model_bundle(DEFAULT_MODEL)
-        except Exception:
-            pass
-        time.sleep(0.15)
-        st.session_state["booted"] = True
-        boot_slot.empty()
 
     _render_navbar()
 

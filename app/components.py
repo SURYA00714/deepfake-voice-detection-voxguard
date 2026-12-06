@@ -71,15 +71,26 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
 @media (max-width: 768px) {{
     [data-testid="stHorizontalBlock"] {{
         flex-wrap: wrap !important;
-        gap: 0.45rem !important;
+        gap: 0.4rem !important;
+    }}
+    /* Keep Top Brand + Theme Toggle row on a single horizontal line */
+    .stMainBlockContainer [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-of-type {{
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+    }}
+    .stMainBlockContainer [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-of-type > [data-testid="stColumn"] {{
+        min-width: 0 !important;
+        flex: 0 1 auto !important;
     }}
     [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-        min-width: calc(33% - 0.45rem) !important;
+        min-width: calc(33.33% - 0.4rem) !important;
         flex: 1 1 auto !important;
     }}
     .stButton > button, .stDownloadButton > button {{
-        padding: 0 0.75rem !important;
+        padding: 0 0.65rem !important;
         font-size: 0.8rem !important;
+        min-height: 40px !important;
+        height: 40px !important;
     }}
 }}
 
