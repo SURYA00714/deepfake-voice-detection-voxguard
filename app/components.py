@@ -568,43 +568,46 @@ def inject_global_styles(theme_mode: str = "light") -> None:
 
 
 def render_loading_screen(theme_mode: str = "light") -> None:
-    """Theme-aware initialization screen shown once per session."""
+    """Theme-aware pure-CSS initialization screen (zero iframe overhead)."""
     is_amoled = theme_mode == "amoled"
     bg = "#000000" if is_amoled else "#FFFFFF"
     fg = "#F5F5F7" if is_amoled else "#111318"
     sub = "#A1A1AA" if is_amoled else "#525866"
     spin_top = "#F5F5F7" if is_amoled else "#111318"
     border = "rgba(255,255,255,0.12)" if is_amoled else "rgba(17,19,24,0.08)"
-    html = f"""
-    <div style="
-        background: {bg};
-        border: 1px solid {border};
-        border-radius: 20px;
-        padding: 52px 24px;
-        text-align: center;
-        color: {fg};
-        font-family: 'Inter', -apple-system, sans-serif;
-    ">
+    st.markdown(
+        f"""
         <div style="
-            width: 42px; height: 42px; margin: 0 auto 16px auto;
-            border-radius: 50%;
-            border: 2.5px solid {border};
-            border-top-color: {spin_top};
-            animation: spin 0.8s linear infinite;
-        "></div>
-        <div style="font-family: monospace; font-size: 11px; color: {sub}; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;">
-            VOXGUARD STUDIO
+            background: {bg};
+            border: 1px solid {border};
+            border-radius: 20px;
+            padding: 52px 24px;
+            text-align: center;
+            color: {fg};
+            margin: 2rem auto;
+            max-width: 540px;
+        ">
+            <div style="
+                width: 42px; height: 42px; margin: 0 auto 16px auto;
+                border-radius: 50%;
+                border: 2.5px solid {border};
+                border-top-color: {spin_top};
+                animation: voxSpin 0.8s linear infinite;
+            "></div>
+            <div style="font-family: monospace; font-size: 11px; color: {sub}; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;">
+                VOXGUARD STUDIO
+            </div>
+            <h2 style="margin: 8px 0 6px 0; font-size: 20px; font-weight: 700; color: {fg};">
+                Preparing Acoustic Forensics Engine
+            </h2>
+            <p style="margin: 0 auto; max-width: 380px; font-size: 13px; color: {sub};">
+                Loading SpecNetCNN weights and 16 kHz Log-Mel pipeline…
+            </p>
+            <style>@keyframes voxSpin {{ to {{ transform: rotate(360deg); }} }}</style>
         </div>
-        <h2 style="margin: 8px 0 6px 0; font-size: 20px; font-weight: 700;">
-            Preparing Acoustic Forensics Engine
-        </h2>
-        <p style="margin: 0 auto; max-width: 380px; font-size: 13px; color: {sub};">
-            Loading SpecNetCNN weights and 16 kHz Log-Mel pipeline…
-        </p>
-        <style>@keyframes spin {{ to {{ transform: rotate(360deg); }} }}</style>
-    </div>
-    """
-    components.html(html, height=250)
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", theme_mode: str = "light") -> None:
