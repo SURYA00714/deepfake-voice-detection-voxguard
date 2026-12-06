@@ -268,19 +268,9 @@ def _render_home_page() -> None:
     eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
     samples_str = f"{metrics['n_samples']:,}" if metrics else "4,634"
 
-    st.markdown(
-        """
-        <div style="text-align:center; max-width:780px; margin:0 auto;">
-            <div class="hero-kicker">● VoxGuard · Forensic Voice Intelligence</div>
-            <h1 class="hero-h1">Intelligent Speech <span>Authenticity</span> Detection</h1>
-            <p class="hero-lead" style="margin-left:auto; margin-right:auto;">
-                Upload voice notes, interviews, or phone recordings—or record live on mobile—to verify whether speech is genuine human voice or AI-generated synthesis.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    render_conicorn_3d_stage(acc_str=acc_str, eer_str=eer_str)
 
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     _, c1, c2, _ = st.columns([1.6, 1.5, 1.4, 1.6])
     with c1:
         if st.button("Open Detection Studio →", key="hero_get_started", type="primary", use_container_width=True):
@@ -288,9 +278,6 @@ def _render_home_page() -> None:
     with c2:
         if st.button("Model Architecture", key="hero_arch", type="secondary", use_container_width=True):
             _navigate("Architecture")
-
-    st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
-    render_conicorn_3d_stage()
 
     st.markdown(
         f"""

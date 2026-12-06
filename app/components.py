@@ -413,174 +413,306 @@ def render_loading_screen() -> None:
     components.html(html, height=255)
 
 
-def render_conicorn_3d_stage() -> None:
+def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") -> None:
     """
-    Pure Three.js 3D Acoustic Frequency Field & Harmonic Rings inside a
-    Conicorn Light Editorial stage (#FFFFFF -> #E6E8EE). Zero iframe navigation.
+    Conicorn-style full-bleed studio stage with a procedural Three.js
+    3D Obsidian-Chrome Headphones model + live Frequency Wavelengths
+    centered behind the editorial headline. Zero iframe navigation.
     """
-    html = """
+    html = f"""
     <!DOCTYPE html>
     <html lang="en">
     <head>
     <meta charset="utf-8" />
     <style>
-      html, body {
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
+      html, body {{
         margin: 0; padding: 0; width: 100%; height: 100%;
         overflow: hidden; background: transparent;
         font-family: 'Inter', system-ui, sans-serif;
-      }
-      .stage-3d {
+      }}
+      .stage-3d {{
         position: relative;
         width: 100%;
-        height: 390px;
-        border-radius: 22px;
+        height: 510px;
+        border-radius: 26px;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 44%, #FFFFFF 0%, #ECEEF2 58%, #E1E4EB 100%);
-        border: 1px solid rgba(17, 19, 24, 0.08);
-        box-shadow: 0 18px 50px -15px rgba(17, 19, 24, 0.08);
-      }
-      #gl-canvas { width: 100%; height: 100%; display: block; }
-      .stage-hud {
-        position: absolute; bottom: 14px; left: 18px; right: 18px;
-        display: flex; justify-content: space-between; align-items: center;
-        font-family: monospace; font-size: 11px; color: #525866;
+        background: radial-gradient(circle at 50% 42%, #D8DAE0 0%, #BFC3CB 55%, #A7ACB6 100%);
+        border: 1px solid rgba(17, 19, 24, 0.12);
+        box-shadow: 0 24px 60px -15px rgba(17, 19, 24, 0.16);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }}
+      #gl-canvas {{
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }}
+      .hero-overlay {{
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        padding: 0 24px;
+        max-width: 780px;
         pointer-events: none;
-      }
-      .hud-tag {
-        background: rgba(255, 255, 255, 0.92);
-        border: 1px solid rgba(17, 19, 24, 0.1);
+      }}
+      .hero-pill {{
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(17, 19, 24, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #F8FAFC;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+        backdrop-filter: blur(8px);
+      }}
+      .hero-title {{
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: clamp(2.25rem, 5vw, 3.8rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.035em;
+        margin: 0 0 14px 0;
+        background: linear-gradient(95deg, #FFFFFF 0%, #E0E7FF 35%, #FEF3C7 65%, #BAE6FD 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 6px 24px rgba(17, 19, 24, 0.45));
+      }}
+      .hero-sub {{
+        font-size: 15.5px;
+        line-height: 1.55;
+        color: rgba(255, 255, 255, 0.94);
+        text-shadow: 0 2px 16px rgba(17, 19, 24, 0.65);
+        max-width: 540px;
+        margin: 0 auto;
+      }}
+      .stage-hud {{
+        position: absolute; bottom: 16px; left: 22px; right: 22px; z-index: 2;
+        display: flex; justify-content: space-between; align-items: center;
+        font-family: monospace; font-size: 11px; color: rgba(17, 19, 24, 0.78);
+        font-weight: 600; pointer-events: none;
+      }}
+      .hud-tag {{
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(17, 19, 24, 0.12);
         padding: 5px 12px; border-radius: 999px;
-        color: #111318; font-weight: 600;
-      }
-      @media (max-width: 600px) {
-        .stage-3d { height: 270px; border-radius: 18px; }
-        .stage-hud { font-size: 10px; }
-      }
+        color: #111318;
+      }}
+      @media (max-width: 600px) {{
+        .stage-3d {{ height: 390px; border-radius: 20px; }}
+        .stage-hud {{ font-size: 10px; }}
+      }}
     </style>
     </head>
     <body>
       <div class="stage-3d" id="stage-3d">
         <canvas id="gl-canvas"></canvas>
+        <div class="hero-overlay">
+          <div class="hero-pill">✦ VOXGUARD ACOUSTIC FORENSICS</div>
+          <h1 class="hero-title">Intelligent Voice<br/>Authenticity Detection</h1>
+          <p class="hero-sub">
+            We analyze speech waveforms and 128-bin Log-Mel spectrograms to distinguish genuine human voice from AI synthesis.
+          </p>
+        </div>
         <div class="stage-hud">
-          <span class="hud-tag">● 3D ACOUSTIC HARMONIC FIELD</span>
-          <span>16 kHz · 128-BIN LOG-MEL · INTERACTIVE</span>
+          <span class="hud-tag">● 3D STUDIO HEADPHONES · LIVE WAVELENGTH</span>
+          <span>{acc_str} ACCURACY · {eer_str} EER · 16 KHZ</span>
         </div>
       </div>
 
       <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
       <script>
-        (function () {
+        (function () {{
           const stage = document.getElementById('stage-3d');
           const canvas = document.getElementById('gl-canvas');
           if (!window.THREE || !canvas) return;
 
           let renderer, scene, camera, animId;
-          try {
-            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-          } catch (e) { return; }
+          try {{
+            renderer = new THREE.WebGLRenderer({{ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }});
+          }} catch (e) {{ return; }}
 
-          const w = stage.clientWidth || 860;
-          const h = stage.clientHeight || 390;
+          const w = stage.clientWidth || 960;
+          const h = stage.clientHeight || 510;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.setSize(w, h, false);
 
           scene = new THREE.Scene();
-          camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
-          camera.position.set(0, 1.85, 5.6);
-          camera.lookAt(0, -0.2, 0);
+          camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+          camera.position.set(0, 0.25, 6.1);
 
-          const cols = 56, rows = 34;
-          const gridGeo = new THREE.BufferGeometry();
-          const posArr = new Float32Array(cols * rows * 3);
-          let k = 0;
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              posArr[k * 3] = (c - cols / 2) * 0.24;
-              posArr[k * 3 + 1] = -0.65;
-              posArr[k * 3 + 2] = (r - rows / 2) * 0.24;
-              k++;
-            }
-          }
-          gridGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-          const gridMat = new THREE.PointsMaterial({ color: 0x111318, size: 0.052, transparent: true, opacity: 0.42 });
-          const waveGrid = new THREE.Points(gridGeo, gridMat);
-          scene.add(waveGrid);
+          // Studio Lighting for Glossy Obsidian Headphones
+          scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+          keyLight.position.set(4, 6, 5);
+          scene.add(keyLight);
 
-          const rings = [];
-          [1.25, 1.85, 2.45].forEach((rad, i) => {
-            const pts = 96;
-            const rGeo = new THREE.BufferGeometry();
-            const rPos = new Float32Array(pts * 3);
-            for (let p = 0; p < pts; p++) {
-              const a = (p / pts) * Math.PI * 2;
-              rPos[p * 3] = Math.cos(a) * rad;
-              rPos[p * 3 + 1] = 0.25;
-              rPos[p * 3 + 2] = Math.sin(a) * rad;
-            }
-            rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
-            const rMat = new THREE.LineBasicMaterial({ color: 0x111318, transparent: true, opacity: 0.28 - i * 0.07 });
-            const loop = new THREE.LineLoop(rGeo, rMat);
-            scene.add(loop);
-            rings.push({ loop, rGeo, rMat, pts, idx: i });
-          });
+          const rimLeft = new THREE.DirectionalLight(0xbae6fd, 1.8);
+          rimLeft.position.set(-5, 2, 3);
+          scene.add(rimLeft);
+
+          const rimRight = new THREE.PointLight(0xfde68a, 1.4, 18);
+          rimRight.position.set(4, -3, 4);
+          scene.add(rimRight);
+
+          // Procedural 3D Studio Headphones Group
+          const hpGroup = new THREE.Group();
+          const shellMat = new THREE.MeshStandardMaterial({{
+            color: 0x181b22,
+            metalness: 0.82,
+            roughness: 0.22,
+          }});
+          const padMat = new THREE.MeshStandardMaterial({{
+            color: 0x262a34,
+            metalness: 0.35,
+            roughness: 0.65,
+          }});
+          const accentMat = new THREE.MeshStandardMaterial({{
+            color: 0x94a3b8,
+            metalness: 0.92,
+            roughness: 0.15,
+          }});
+
+          // Headband arch
+          const bandGeo = new THREE.TorusGeometry(1.48, 0.14, 24, 64, Math.PI * 1.08);
+          const band = new THREE.Mesh(bandGeo, shellMat);
+          band.rotation.z = -Math.PI * 0.04;
+          band.position.y = 0.25;
+          hpGroup.add(band);
+
+          // Left & Right Earcups
+          const cupGeo = new THREE.CylinderGeometry(0.66, 0.62, 0.42, 40);
+          const cushionGeo = new THREE.TorusGeometry(0.56, 0.16, 20, 48);
+          const ringGeo = new THREE.TorusGeometry(0.46, 0.03, 12, 40);
+
+          [-1, 1].forEach((side) => {{
+            const cup = new THREE.Mesh(cupGeo, shellMat);
+            cup.rotation.z = Math.PI / 2;
+            cup.position.set(side * 1.52, -0.18, 0);
+            hpGroup.add(cup);
+
+            const cushion = new THREE.Mesh(cushionGeo, padMat);
+            cushion.rotation.y = Math.PI / 2;
+            cushion.position.set(side * 1.30, -0.18, 0);
+            hpGroup.add(cushion);
+
+            const trim = new THREE.Mesh(ringGeo, accentMat);
+            trim.rotation.y = Math.PI / 2;
+            trim.position.set(side * 1.74, -0.18, 0);
+            hpGroup.add(trim);
+          }});
+
+          hpGroup.scale.set(1.18, 1.18, 1.18);
+          scene.add(hpGroup);
+
+          // Frequency Wavelength Lines & Spectrum Bars
+          const waveLines = [];
+          const wavePts = 140;
+          [0, 1, 2].forEach((wi) => {{
+            const wGeo = new THREE.BufferGeometry();
+            const wPos = new Float32Array(wavePts * 3);
+            for (let i = 0; i < wavePts; i++) {{
+              wPos[i * 3] = ((i / (wavePts - 1)) - 0.5) * 11.5;
+              wPos[i * 3 + 1] = -0.2;
+              wPos[i * 3 + 2] = -0.7 - wi * 0.35;
+            }}
+            wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+            const wMat = new THREE.LineBasicMaterial({{
+              color: wi === 0 ? 0x111318 : (wi === 1 ? 0x334155 : 0x64748b),
+              transparent: true,
+              opacity: 0.65 - wi * 0.18
+            }});
+            const line = new THREE.Line(wGeo, wMat);
+            scene.add(line);
+            waveLines.push({{ line, wGeo, wMat, idx: wi }});
+          }});
+
+          // Frequency Spectrum Bars
+          const barCount = 44;
+          const barGeo = new THREE.BoxGeometry(0.08, 1.0, 0.08);
+          const barMat = new THREE.MeshStandardMaterial({{
+            color: 0x111318,
+            metalness: 0.5,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 0.48
+          }});
+          const bars = [];
+          for (let b = 0; b < barCount; b++) {{
+            const mesh = new THREE.Mesh(barGeo, barMat);
+            const x = ((b / (barCount - 1)) - 0.5) * 9.8;
+            mesh.position.set(x, -1.65, -0.8);
+            scene.add(mesh);
+            bars.push({{ mesh, x, idx: b }});
+          }}
 
           let tx = 0, ty = 0;
-          stage.addEventListener('pointermove', (e) => {
+          stage.addEventListener('pointermove', (e) => {{
             const r = stage.getBoundingClientRect();
-            tx = ((e.clientX - r.left) / r.width - 0.5) * 1.2;
-            ty = ((e.clientY - r.top) / r.height - 0.5) * 0.7;
-          });
+            tx = ((e.clientX - r.left) / r.width - 0.5) * 0.7;
+            ty = ((e.clientY - r.top) / r.height - 0.5) * 0.45;
+          }});
 
           const clock = new THREE.Clock();
-          function animate() {
+          function animate() {{
             animId = requestAnimationFrame(animate);
             const t = clock.getElapsedTime();
-            const pos = gridGeo.attributes.position;
-            let n = 0;
-            for (let r = 0; r < rows; r++) {
-              for (let c = 0; c < cols; c++) {
-                const x = pos.array[n * 3], z = pos.array[n * 3 + 2];
-                const dist = Math.sqrt(x * x + z * z);
-                const amp = Math.sin(dist * 1.9 - t * 2.5) * 0.34 + Math.cos(x * 1.3 + t * 1.5) * 0.14;
-                pos.array[n * 3 + 1] = -0.65 + amp * Math.exp(-dist * 0.13);
-                n++;
-              }
-            }
-            pos.needsUpdate = true;
 
-            rings.forEach(({ loop, rGeo, pts, idx }) => {
-              const rp = rGeo.attributes.position;
-              for (let p = 0; p < pts; p++) {
-                const a = (p / pts) * Math.PI * 2;
-                rp.array[p * 3 + 1] = 0.25 + Math.sin(a * (4 + idx * 2) + t * (2.0 + idx * 0.5)) * 0.11;
-              }
-              rp.needsUpdate = true;
-              loop.rotation.y = t * (0.12 - idx * 0.03) + tx * 0.22;
-            });
+            hpGroup.rotation.y = Math.sin(t * 0.45) * 0.28 + tx;
+            hpGroup.rotation.x = Math.cos(t * 0.35) * 0.08 + ty;
+            hpGroup.position.y = Math.sin(t * 1.1) * 0.08;
 
-            waveGrid.rotation.y = tx * 0.16;
-            waveGrid.rotation.x = ty * 0.10;
+            waveLines.forEach(({{ wGeo, idx }}) => {{
+              const pos = wGeo.attributes.position;
+              for (let i = 0; i < wavePts; i++) {{
+                const x = pos.array[i * 3];
+                const env = Math.exp(-Math.abs(x) * 0.18);
+                const freq = 1.8 + idx * 0.7;
+                pos.array[i * 3 + 1] = -0.2 + Math.sin(x * freq - t * (3.2 + idx)) * (0.75 * env + 0.12);
+              }}
+              pos.needsUpdate = true;
+            }});
+
+            bars.forEach(({{ mesh, x, idx }}) => {{
+              const env = Math.exp(-Math.abs(x) * 0.15);
+              const s = 0.25 + Math.abs(Math.sin(t * 3.8 + idx * 0.42)) * (1.4 * env + 0.25);
+              mesh.scale.y = s;
+              mesh.position.y = -1.7 + s * 0.35;
+            }});
+
             renderer.render(scene, camera);
-          }
+          }}
           animate();
 
-          function onResize() {
-            const nw = stage.clientWidth || 860, nh = stage.clientHeight || 390;
+          function onResize() {{
+            const nw = stage.clientWidth || 960, nh = stage.clientHeight || 510;
             camera.aspect = nw / nh;
             camera.updateProjectionMatrix();
             renderer.setSize(nw, nh, false);
-          }
+          }}
           window.addEventListener('resize', onResize);
-          window.addEventListener('beforeunload', () => {
+          window.addEventListener('beforeunload', () => {{
             cancelAnimationFrame(animId);
             window.removeEventListener('resize', onResize);
-            gridGeo.dispose(); gridMat.dispose();
-            rings.forEach((r) => { r.rGeo.dispose(); r.rMat.dispose(); });
+            bandGeo.dispose(); cupGeo.dispose(); cushionGeo.dispose(); ringGeo.dispose();
+            shellMat.dispose(); padMat.dispose(); accentMat.dispose();
+            barGeo.dispose(); barMat.dispose();
+            waveLines.forEach((w) => {{ w.wGeo.dispose(); w.wMat.dispose(); }});
             renderer.dispose();
-          });
-        })();
+          }});
+        }})();
       </script>
     </body>
     </html>
     """
-    components.html(html, height=405)
+    components.html(html, height=525)
