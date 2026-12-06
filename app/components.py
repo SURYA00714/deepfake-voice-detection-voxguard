@@ -68,8 +68,17 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
 
 /* Top Brand + Theme bar and unified single-row Menu Bar */
 .st-key-vg_topbar {{
-    padding: 0.15rem 0 0.45rem 0;
+    padding: 0.2rem 0 0.55rem 0;
     align-items: center !important;
+    flex-wrap: nowrap !important;
+}}
+.st-key-vg_left_group {{
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    flex: 1 1 auto !important;
+    gap: 0.65rem !important;
 }}
 .st-key-vg_top_actions {{
     align-items: center !important;
@@ -77,12 +86,31 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
     width: auto !important;
     flex: 0 0 auto !important;
 }}
+[data-testid="stPopover"] > div > button,
+[data-testid="stPopover"] button {{
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+    font-size: 0.86rem !important;
+    padding: 0 0.95rem !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    white-space: nowrap !important;
+    transition: background-color 0.16s ease, border-color 0.16s ease !important;
+}}
+[data-testid="stPopover"] button:hover {{
+    background-color: var(--bg-elevated) !important;
+    border-color: var(--ink-primary) !important;
+}}
 [data-testid="stPopoverBody"] {{
     background-color: var(--bg-surface) !important;
     border: 1px solid var(--border-strong) !important;
     border-radius: 16px !important;
     padding: 0.85rem !important;
-    min-width: 240px !important;
+    min-width: 255px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22) !important;
 }}
 [data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"] {{
     display: flex !important;
@@ -184,6 +212,33 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
         flex-wrap: wrap !important;
         gap: 0.45rem !important;
     }}
+    .st-key-vg_topbar,
+    .st-key-vg_left_group {{
+        flex-wrap: nowrap !important;
+        gap: 0.45rem !important;
+    }}
+    .nav-sub {{
+        display: none !important;
+    }}
+    .nav-name {{
+        font-size: 0.95rem !important;
+    }}
+    .nav-mark {{
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 0.85rem !important;
+    }}
+    [data-testid="stPopover"] button {{
+        padding: 0 0.7rem !important;
+        font-size: 0.8rem !important;
+        min-height: 36px !important;
+        height: 36px !important;
+    }}
+    [data-testid="stTable"],
+    .stDataFrame {{
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }}
     .st-key-vg_menubar [data-testid="stPageLink-NavLink"],
     .st-key-vg_submenu [data-testid="stPageLink-NavLink"] {{
         padding: 0.36rem 0.78rem !important;
@@ -192,9 +247,9 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
     }}
     .stButton > button, .stDownloadButton > button {{
         padding: 0 0.75rem !important;
-        font-size: 0.82rem !important;
-        min-height: 40px !important;
-        height: 40px !important;
+        font-size: 0.8rem !important;
+        min-height: 38px !important;
+        height: 38px !important;
     }}
 }}
 

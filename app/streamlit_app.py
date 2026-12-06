@@ -54,6 +54,10 @@ from app.pages_extra import (  # noqa: E402
     render_guide_page,
     render_lab_page,
 )
+from app.study_pages import (  # noqa: E402
+    render_deploy_guide_page,
+    render_study_guide_page,
+)
 from src.predict import load_bundle, predict_waveform_segments  # noqa: E402
 
 DEFAULT_MODEL = str(ROOT / "models" / "best_model.pt")
@@ -63,7 +67,13 @@ ACCEPTED_EXTS = sorted(ext.lstrip(".") for ext in ALLOWED_EXTENSIONS)
 
 FORENSICS_SUITE = [("studio", "Detection Studio"), ("lab", "Acoustic Lab"), ("compare", "Compare Clips")]
 MODEL_SUITE = [("model", "Architecture"), ("benchmarks", "Benchmarks")]
-OPS_SUITE = [("history", "Analysis History"), ("security", "Security"), ("guide", "Field Guide")]
+OPS_SUITE = [
+    ("history", "Analysis History"),
+    ("security", "Security"),
+    ("guide", "Field Guide"),
+    ("study", "Study Guide"),
+    ("deploy", "Cloud Deploy"),
+]
 
 DISCLAIMER_TEXT = (
     "The result is an AI-generated prediction and should not be treated as definitive "
@@ -127,19 +137,7 @@ def _render_navbar(pages_map: Dict[str, st.Page], nav_groups: list[tuple[str, li
     theme_label = "☀️ Studio" if theme_mode == "amoled" else "🌙 AMOLED"
 
     with st.container(key="vg_topbar", horizontal=True, wrap=False, horizontal_alignment="distribute"):
-        st.markdown(
-            """
-            <div class="nav-brand">
-                <div class="nav-mark">V</div>
-                <div>
-                    <div class="nav-name">VoxGuard</div>
-                    <div class="nav-sub">Acoustic Forensics</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        with st.container(key="vg_top_actions", horizontal=True, wrap=False, gap="small"):
+        with st.container(key="vg_left_group", horizontal=True, wrap=False, gap="small"):
             with st.popover("☰ Menu", type="secondary"):
                 for group_title, items in nav_groups:
                     st.caption(group_title)
@@ -150,6 +148,19 @@ def _render_navbar(pages_map: Dict[str, st.Page], nav_groups: list[tuple[str, li
                             query_params={"theme": theme_mode},
                             use_container_width=True,
                         )
+            st.markdown(
+                """
+                <div class="nav-brand">
+                    <div class="nav-mark">V</div>
+                    <div>
+                        <div class="nav-name">VoxGuard</div>
+                        <div class="nav-sub">Acoustic Forensics</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with st.container(key="vg_top_actions", horizontal=True, wrap=False, gap="small"):
             if st.button(theme_label, key="theme_toggle_btn", type="secondary"):
                 _toggle_theme()
 
@@ -796,9 +807,49 @@ def _render_home_page(theme_mode: str, pages_map: Dict[str, st.Page]) -> None:
                 <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
             </div>
         </div>
+
+        <div class="section-header">
+            <div class="section-kicker">01 · Workflow</div>
+            <h2 class="section-title">Three-Stage Forensic Pipeline</h2>
+            <p class="section-sub">Every audio clip passes through deterministic validation, 128-bin spectroscopy, and local PyTorch scoring.</p>
+        </div>
+        <div class="grid-3">
+            <div class="ed-card">
+                <div class="ed-kicker">01 · Ingestion</div>
+                <div class="ed-title">Magic-Byte Validation</div>
+                <div class="ed-body">Verifies binary headers (WAV, FLAC, MP3, OGG, M4A, AAC), enforces 15 MB / 0.1s–120s bounds, and deletes temp files immediately.</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">02 · Spectroscopy</div>
+                <div class="ed-title">128-Bin Log-Mel Map</div>
+                <div class="ed-body">Resamples to 16 kHz mono and extracts instance-normalized Log-Mel spectrograms across 4.0s sliding windows (2.0s hop).</div>
+            </div>
+            <div class="ed-card">
+                <div class="ed-kicker">03 · Inference</div>
+                <div class="ed-title">SpecNetCNN Scoring</div>
+                <div class="ed-body">4-block 2D CNN evaluates windows in a single CPU batch, surfacing peak synthetic timestamps and calibrated probabilities.</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-kicker">02 · Platform Modules</div>
+            <h2 class="section-title">Explore All 11 Dedicated Pages</h2>
+            <p class="section-sub">Open the top-left <strong>☰ Menu</strong> anytime to jump between forensics, introspection, study documentation, and free cloud deployment.</p>
+        </div>
         """,
         unsafe_allow_html=True,
     )
+
+    m_cols = st.columns(4)
+    quick_links = [
+        ("studio", "Detection Studio"),
+        ("lab", "Acoustic Lab"),
+        ("study", "Study Guide"),
+        ("deploy", "Cloud Deploy"),
+    ]
+    for idx, (slug, lbl) in enumerate(quick_links):
+        with m_cols[idx]:
+            st.page_link(pages_map[slug], label=f"{lbl} →", query_params={"theme": theme_mode}, use_container_width=True)
 
 
 def main() -> None:
@@ -855,6 +906,14 @@ def main() -> None:
         _render_submenu(pages_map, OPS_SUITE, theme_mode)
         render_guide_page()
 
+    def _pg_study() -> None:
+        _render_submenu(pages_map, OPS_SUITE, theme_mode)
+        render_study_guide_page()
+
+    def _pg_deploy() -> None:
+        _render_submenu(pages_map, OPS_SUITE, theme_mode)
+        render_deploy_guide_page()
+
     pages_map = {
         "home": st.Page(_pg_home, title="Home", url_path="home", default=True),
         "studio": st.Page(_pg_studio, title="Studio", url_path="studio"),
@@ -865,6 +924,8 @@ def main() -> None:
         "benchmarks": st.Page(_pg_benchmarks, title="Benchmarks", url_path="benchmarks"),
         "security": st.Page(_pg_security, title="Security", url_path="security"),
         "guide": st.Page(_pg_guide, title="Guide", url_path="guide"),
+        "study": st.Page(_pg_study, title="Study Guide", url_path="study"),
+        "deploy": st.Page(_pg_deploy, title="Cloud Deploy", url_path="deploy"),
     }
 
     nav_groups = [
