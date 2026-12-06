@@ -737,13 +737,11 @@ def _render_single_page_flow(bundle, db_path: Path, theme_mode: str) -> None:
 
     _, c1, c2, _ = st.columns([1.4, 1.6, 1.6, 1.4])
     with c1:
-        if st.button("Start Forensic Scan (Unlock Studio) →", key="hero_unlock_studio", type="primary", use_container_width=True):
-            st.session_state["unlocked_stage"] = max(unlocked, 2)
-            st.rerun()
+        if st.button("Start Forensic Scan →", key="hero_unlock_studio", type="primary", use_container_width=True):
+            _navigate("Detection Studio", min_stage=2)
     with c2:
-        if st.button("Unlock All Technical Sections ↓", key="hero_unlock_all", type="secondary", use_container_width=True):
-            st.session_state["unlocked_stage"] = 5
-            st.rerun()
+        if st.button("Unlock Technical Specs →", key="hero_unlock_all", type="secondary", use_container_width=True):
+            _navigate("Architecture", min_stage=5)
 
     # Progressive Stage Stepper
     stages = [

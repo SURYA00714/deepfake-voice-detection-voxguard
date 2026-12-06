@@ -84,8 +84,10 @@ h1, h2, h3, h4, .display-font {{
     color: var(--ink-primary) !important;
 }}
 
-p, span, label, li, td, th, [data-testid="stMarkdownContainer"] {{
-    color: var(--ink-primary) !important;
+p, label, li, td, th,
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li {{
+    color: var(--ink-primary);
 }}
 
 [data-testid="stCaptionContainer"] p {{
@@ -231,16 +233,26 @@ iframe[title="streamlit_components_v1.html_v1"],
     color: var(--ink-primary) !important;
 }}
 
-/* Alerts (st.info, st.error, st.warning) */
-[data-testid="stAlert"] {{
+/* Alerts (st.info, st.error, st.warning, st.success) */
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stAlertContainer"],
+div.stAlert > div {
     background-color: {alert_bg} !important;
     border: 1px solid var(--border-hairline) !important;
     border-radius: 14px !important;
     color: var(--ink-primary) !important;
-}}
-[data-testid="stAlert"] p {{
+}
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlertContainer"] p,
+[data-testid="stAlertContainer"] span {
     color: var(--ink-primary) !important;
-}}
+}
+[data-testid="stAlert"] svg {
+    fill: var(--ink-secondary) !important;
+    color: var(--ink-secondary) !important;
+}
 
 /* Progress Bar */
 [data-testid="stProgress"] > div > div > div {{
@@ -329,15 +341,16 @@ tbody tr td {{
 .stage-chip {{
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
-    padding: 0.3rem 0.75rem;
+    padding: 0.32rem 0.8rem;
     border-radius: 9999px;
     border: 1px solid var(--border-hairline);
-    color: var(--ink-secondary);
+    background: var(--bg-elevated);
+    color: var(--ink-secondary) !important;
 }}
 .stage-chip.unlocked {{
-    background: {primary_btn_bg};
-    color: {primary_btn_fg};
-    border-color: {primary_btn_bg};
+    background: {primary_btn_bg} !important;
+    color: {primary_btn_fg} !important;
+    border-color: {primary_btn_bg} !important;
     font-weight: 700;
 }}
 
