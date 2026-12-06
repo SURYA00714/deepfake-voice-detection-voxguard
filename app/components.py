@@ -57,6 +57,16 @@ html, body, [class*="css"] {
     padding-bottom: 4.5rem;
 }
 
+/* Make the 3D Hero iframe span full-bleed edge-to-edge (no boxed container) */
+iframe[title="streamlit_components_v1.html_v1"],
+.stHtml > iframe,
+[data-testid="stIFrame"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(-50vw + 50%) !important;
+    display: block !important;
+}
+
 [data-testid="stHorizontalBlock"] {
     align-items: center !important;
 }
@@ -434,16 +444,22 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
       .stage-3d {{
         position: relative;
         width: 100%;
-        height: 510px;
-        border-radius: 26px;
+        height: 620px;
+        border-radius: 0;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 42%, #D8DAE0 0%, #BFC3CB 55%, #A7ACB6 100%);
-        border: 1px solid rgba(17, 19, 24, 0.12);
-        box-shadow: 0 24px 60px -15px rgba(17, 19, 24, 0.16);
+        background: radial-gradient(circle at 50% 42%, #D8DAE0 0%, #C2C6CE 52%, #AEB3BD 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
+      }}
+      .stage-fade-bottom {{
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 110px;
+        background: linear-gradient(to bottom, rgba(242, 243, 246, 0) 0%, #F2F3F6 100%);
+        z-index: 2;
+        pointer-events: none;
       }}
       #gl-canvas {{
         position: absolute;
@@ -528,6 +544,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           <span class="hud-tag">● 3D STUDIO HEADPHONES · LIVE WAVELENGTH</span>
           <span>{acc_str} ACCURACY · {eer_str} EER · 16 KHZ</span>
         </div>
+        <div class="stage-fade-bottom"></div>
       </div>
 
       <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -547,16 +564,16 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
             }});
           }} catch (e) {{ return; }}
 
-          const w = stage.clientWidth || 960;
-          const h = stage.clientHeight || 510;
+          const w = stage.clientWidth || 1280;
+          const h = stage.clientHeight || 620;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.setSize(w, h, false);
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.18;
+          renderer.toneMappingExposure = 1.2;
 
           scene = new THREE.Scene();
-          camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
-          camera.position.set(0, 0.25, 6.3);
+          camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+          camera.position.set(0, 0.15, 6.4);
 
           // Procedural Studio Softbox Environment Map (1 draw-free DataTexture for realistic PBR reflections)
           const envSize = 64;
@@ -624,81 +641,82 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           const hpGroup = new THREE.Group();
           const disposables = [envTex, envRT, anodizedMat, titaniumMat, leatherMat, grilleMat];
 
-          // 1. Ergonomic Contoured Headband (Outer Metal + Inner Cushion)
+          // 1. Ergonomic Contoured Headband (connects cleanly at x = ±1.48, y = 0.22)
           const bandPts = [];
-          for (let i = 0; i <= 32; i++) {{
-            const a = Math.PI * (0.06 + 0.88 * (i / 32));
-            bandPts.push(new THREE.Vector3(Math.cos(a) * 1.48, Math.sin(a) * 1.56 + 0.12, 0));
+          for (let i = 0; i <= 36; i++) {{
+            const a = Math.PI * (i / 36);
+            bandPts.push(new THREE.Vector3(Math.cos(a) * 1.48, Math.sin(a) * 1.45 + 0.22, 0));
           }}
           const bandCurve = new THREE.CatmullRomCurve3(bandPts);
-          const outerBandGeo = new THREE.TubeGeometry(bandCurve, 48, 0.12, 16, false);
-          const innerPadPts = bandPts.slice(5, 28).map((p) => new THREE.Vector3(p.x * 0.94, p.y - 0.05, 0));
-          const innerPadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(innerPadPts), 32, 0.13, 14, false);
+          const outerBandGeo = new THREE.TubeGeometry(bandCurve, 56, 0.11, 18, false);
+          const innerPadPts = bandPts.slice(6, 31).map((p) => new THREE.Vector3(p.x * 0.95, p.y - 0.05, 0));
+          const innerPadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(innerPadPts), 36, 0.125, 16, false);
           disposables.push(outerBandGeo, innerPadGeo);
           hpGroup.add(new THREE.Mesh(outerBandGeo, anodizedMat));
           hpGroup.add(new THREE.Mesh(innerPadGeo, leatherMat));
 
-          // 2. Sculpted Lathe Earcup Profile (Beveled Studio Dome)
+          // 2. Sculpted Lathe Earcup Profile (Outer Dome -> Inner Flat Face)
           const cupProfile = [
-            new THREE.Vector2(0.0, -0.22),
-            new THREE.Vector2(0.42, -0.22),
-            new THREE.Vector2(0.58, -0.18),
-            new THREE.Vector2(0.68, -0.06),
-            new THREE.Vector2(0.68,  0.14),
-            new THREE.Vector2(0.58,  0.22),
-            new THREE.Vector2(0.0,   0.22),
+            new THREE.Vector2(0.0,  0.00),
+            new THREE.Vector2(0.58, 0.00),
+            new THREE.Vector2(0.66, 0.06),
+            new THREE.Vector2(0.66, 0.20),
+            new THREE.Vector2(0.54, 0.30),
+            new THREE.Vector2(0.28, 0.34),
+            new THREE.Vector2(0.0,  0.34),
           ];
-          const cupGeo = new THREE.LatheGeometry(cupProfile, 40);
-          const cushionGeo = new THREE.TorusGeometry(0.56, 0.18, 22, 48);
-          const trimGeo = new THREE.TorusGeometry(0.56, 0.025, 12, 48);
-          const sliderGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.55, 16);
-          const yokeGeo = new THREE.TorusGeometry(0.72, 0.045, 12, 32, Math.PI * 0.72);
-          const innerGrilleGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32);
-          disposables.push(cupGeo, cushionGeo, trimGeo, sliderGeo, yokeGeo, innerGrilleGeo);
+          const cupGeo = new THREE.LatheGeometry(cupProfile, 44);
+          const cushionGeo = new THREE.TorusGeometry(0.52, 0.17, 24, 52);
+          const trimGeo = new THREE.TorusGeometry(0.56, 0.022, 12, 48);
+          const sliderGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.56, 18);
+          const hingeGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.18, 20);
+          const innerGrilleGeo = new THREE.CircleGeometry(0.42, 36);
+          disposables.push(cupGeo, cushionGeo, trimGeo, sliderGeo, hingeGeo, innerGrilleGeo);
 
           [-1, 1].forEach((side) => {{
-            // Telescopic Titanium Slider
+            // Telescopic Titanium Slider connecting Headband (y=0.22) to Cup Pivot (y=-0.26)
             const slider = new THREE.Mesh(sliderGeo, titaniumMat);
-            slider.position.set(side * 1.44, 0.25, 0);
-            slider.rotation.z = side * -0.08;
+            slider.position.set(side * 1.48, -0.02, 0);
             hpGroup.add(slider);
 
-            // Swivel Yoke Arm
-            const yoke = new THREE.Mesh(yokeGeo, titaniumMat);
-            yoke.position.set(side * 1.48, -0.24, 0);
-            yoke.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-            yoke.rotation.z = -Math.PI * 0.36;
-            hpGroup.add(yoke);
+            // Anodized Pivot Hinge Collar
+            const hinge = new THREE.Mesh(hingeGeo, titaniumMat);
+            hinge.position.set(side * 1.48, -0.26, 0);
+            hinge.rotation.z = Math.PI / 2;
+            hpGroup.add(hinge);
 
-            // Sculpted Earcup Assembly
+            // Anatomically Angled Earcup Assembly (tilted slightly inward toward head)
             const cupAsm = new THREE.Group();
-            cupAsm.position.set(side * 1.46, -0.24, 0);
-            cupAsm.rotation.z = side * 0.08;
+            cupAsm.position.set(side * 1.38, -0.32, 0);
+            cupAsm.rotation.z = side * -0.14;
 
+            // Outer Dome Shell (faces outward: +side * X)
             const shell = new THREE.Mesh(cupGeo, anodizedMat);
             shell.rotation.z = side * -Math.PI / 2;
-            shell.position.x = side * 0.14;
             cupAsm.add(shell);
 
+            // Brushed Titanium Outer Trim Ring
             const trim = new THREE.Mesh(trimGeo, titaniumMat);
             trim.rotation.y = Math.PI / 2;
-            trim.position.x = side * 0.35;
+            trim.position.x = side * 0.22;
             cupAsm.add(trim);
 
+            // Memory-Foam Ear Cushion (faces inward: -side * X)
             const cushion = new THREE.Mesh(cushionGeo, leatherMat);
             cushion.rotation.y = Math.PI / 2;
-            cushion.position.x = side * -0.06;
+            cushion.position.x = side * -0.11;
             cupAsm.add(cushion);
 
+            // Recessed Acoustic Driver Mesh
             const grille = new THREE.Mesh(innerGrilleGeo, grilleMat);
-            grille.rotation.z = Math.PI / 2;
+            grille.rotation.y = side * -Math.PI / 2;
             grille.position.x = side * -0.02;
             cupAsm.add(grille);
 
             hpGroup.add(cupAsm);
           }});
 
-          hpGroup.scale.set(1.16, 1.16, 1.16);
+          hpGroup.scale.set(1.14, 1.14, 1.14);
           scene.add(hpGroup);
 
           // 3. InstancedMesh Frequency Spectrum Bars (Single GPU Draw Call)
@@ -806,7 +824,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           }});
 
           function onResize() {{
-            const nw = stage.clientWidth || 960, nh = stage.clientHeight || 510;
+            const nw = stage.clientWidth || 1280, nh = stage.clientHeight || 620;
             camera.aspect = nw / nh;
             camera.updateProjectionMatrix();
             renderer.setSize(nw, nh, false);
@@ -825,4 +843,4 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
     </body>
     </html>
     """
-    components.html(html, height=525)
+    components.html(html, height=620)
