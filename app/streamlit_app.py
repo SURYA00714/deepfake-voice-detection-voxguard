@@ -1,12 +1,12 @@
 """
-VoxGuard AI — Deepfake Voice Detection Platform.
+VoxGuard AI — Single-Page Progressive Deepfake Voice Detection Platform.
 
-Conicorn-inspired Light Editorial multi-page web application backed by
-Ruthwik2/deepfake-audio-detection (SpecNetCNN + 16 kHz Log-Mel), sliding-window
-CPU inference, magic-byte + silence validation, and session-scoped SQLite history.
-
-Run locally:
-    streamlit run app/streamlit_app.py
+Features:
+- Switchable Top-Right Theme Toggle: Conicorn Light Studio <-> True AMOLED Black (#000000)
+- Single-Page Progressive Unlock Flow (Stage 01 Hero -> Stage 02 Studio ->
+  Stage 03 Results -> Stage 04 History -> Stage 05 Technical Architecture & Security)
+  plus direct top-bar navigation & URL query-param deep links (?page=...&theme=...)
+- Real PyTorch SpecNetCNN sliding-window inference (models/best_model.pt)
 """
 from __future__ import annotations
 
@@ -104,58 +104,61 @@ def _init_session() -> Path:
         st.session_state["session_id"] = uuid.uuid4().hex
     if "last_analysis" not in st.session_state:
         st.session_state["last_analysis"] = None
+    if "unlocked_stage" not in st.session_state:
+        st.session_state["unlocked_stage"] = 1
+
+    qp_theme = st.query_params.get("theme")
+    if isinstance(qp_theme, list):
+        qp_theme = qp_theme[0] if qp_theme else None
+    if qp_theme in ("light", "amoled"):
+        st.session_state["theme"] = qp_theme
+    elif "theme" not in st.session_state:
+        st.session_state["theme"] = "light"
+
     qp_page = st.query_params.get("page")
     if isinstance(qp_page, list):
         qp_page = qp_page[0] if qp_page else None
     if qp_page and qp_page.lower() in PAGE_SLUGS:
-        st.session_state["page"] = PAGE_SLUGS[qp_page.lower()]
+        target = PAGE_SLUGS[qp_page.lower()]
+        st.session_state["page"] = target
+        stage_map = {
+            "Home": 1,
+            "Detection Studio": 2,
+            "Analysis History": 4,
+            "Architecture": 5,
+            "Security": 5,
+        }
+        st.session_state["unlocked_stage"] = max(
+            st.session_state["unlocked_stage"], stage_map.get(target, 1)
+        )
     elif "page" not in st.session_state:
         st.session_state["page"] = "Home"
+
     if "booted" not in st.session_state:
         st.session_state["booted"] = False
     return get_session_db_path(st.session_state["session_id"])
 
 
-def _navigate(page: str) -> None:
+def _navigate(page: str, min_stage: int = 1) -> None:
     st.session_state["page"] = page
+    st.session_state["unlocked_stage"] = max(st.session_state.get("unlocked_stage", 1), min_stage)
     st.query_params["page"] = SLUG_BY_PAGE.get(page, "home")
+    st.rerun()
+
+
+def _toggle_theme() -> None:
+    new_theme = "amoled" if st.session_state.get("theme", "light") == "light" else "light"
+    st.session_state["theme"] = new_theme
+    st.query_params["theme"] = new_theme
     st.rerun()
 
 
 def _render_navbar() -> None:
     current = st.session_state.get("page", "Home")
-    if current == "Home":
-        col_brand, col_mid, col_cta = st.columns([2.2, 4.2, 1.6])
-        with col_brand:
-            st.markdown(
-                """
-                <div class="nav-brand">
-                    <div class="nav-mark">V</div>
-                    <div>
-                        <div class="nav-name">VoxGuard</div>
-                        <div class="nav-sub">Acoustic Forensics</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with col_mid:
-            m1, m2, m3, m4 = st.columns(4)
-            if m1.button("Studio", key="home_nav_studio", type="secondary", use_container_width=True):
-                _navigate("Detection Studio")
-            if m2.button("History", key="home_nav_history", type="secondary", use_container_width=True):
-                _navigate("Analysis History")
-            if m3.button("Model", key="home_nav_arch", type="secondary", use_container_width=True):
-                _navigate("Architecture")
-            if m4.button("Security", key="home_nav_sec", type="secondary", use_container_width=True):
-                _navigate("Security")
-        with col_cta:
-            if st.button("Get Started →", key="top_launch_studio", type="primary", use_container_width=True):
-                _navigate("Detection Studio")
-        st.markdown("<div style='height:0.25rem'></div>", unsafe_allow_html=True)
-        return
+    theme_mode = st.session_state.get("theme", "light")
+    theme_label = "☀️ Studio" if theme_mode == "amoled" else "🌙 AMOLED"
 
-    col_brand, col_nav = st.columns([2.2, 5.8])
+    col_brand, col_nav, col_theme = st.columns([2.1, 4.7, 1.2])
     with col_brand:
         st.markdown(
             """
@@ -169,33 +172,56 @@ def _render_navbar() -> None:
             """,
             unsafe_allow_html=True,
         )
-    nav_labels = {
-        "Home": "Home",
-        "Detection Studio": "Studio",
-        "Analysis History": "History",
-        "Architecture": "Model",
-        "Security": "Security",
-    }
+    nav_items = [
+        ("Home", "Overview", 1),
+        ("Detection Studio", "Studio", 2),
+        ("Analysis History", "History", 4),
+        ("Architecture", "Model", 5),
+        ("Security", "Security", 5),
+    ]
     with col_nav:
-        nav_cols = st.columns(len(PAGES))
-        for idx, page_name in enumerate(PAGES):
+        nav_cols = st.columns(len(nav_items))
+        for idx, (page_name, label, min_stage) in enumerate(nav_items):
             btn_type = "primary" if current == page_name else "secondary"
-            if nav_cols[idx].button(
-                nav_labels.get(page_name, page_name),
-                key=f"nav_{page_name}",
-                type=btn_type,
-                use_container_width=True,
-            ):
-                _navigate(page_name)
+            if nav_cols[idx].button(label, key=f"nav_{page_name}", type=btn_type, use_container_width=True):
+                _navigate(page_name, min_stage=min_stage)
+    with col_theme:
+        if st.button(theme_label, key="theme_toggle_btn", type="secondary", use_container_width=True):
+            _toggle_theme()
 
-    st.markdown("<div style='border-bottom:1px solid rgba(17,19,24,0.08); margin:0.55rem 0 1.4rem 0;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.2rem'></div>", unsafe_allow_html=True)
 
 
-def _plot_waveform(y: np.ndarray, sr: int):
+def _chart_palette(theme_mode: str) -> Dict[str, str]:
+    if theme_mode == "amoled":
+        return {
+            "fig_bg": "#000000",
+            "ax_bg": "#0A0D14",
+            "line": "#22D3EE",
+            "text": "#F8FAFC",
+            "muted": "#94A3B8",
+            "spine": "#1E293B",
+            "grid": "#1E293B",
+            "cmap": "magma",
+        }
+    return {
+        "fig_bg": "#FFFFFF",
+        "ax_bg": "#F8F9FB",
+        "line": "#111318",
+        "text": "#111318",
+        "muted": "#525866",
+        "spine": "#E2E5EC",
+        "grid": "#CBD5E1",
+        "cmap": "inferno",
+    }
+
+
+def _plot_waveform(y: np.ndarray, sr: int, theme_mode: str):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    pal = _chart_palette(theme_mode)
     max_points = 8000
     if y.size > max_points:
         step = max(1, y.size // max_points)
@@ -205,199 +231,76 @@ def _plot_waveform(y: np.ndarray, sr: int):
         y_plot = y
         times = np.arange(y.size) / sr
 
-    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#FFFFFF")
-    ax.set_facecolor("#F8F9FB")
-    ax.plot(times, y_plot, color="#111318", linewidth=0.75)
-    ax.set_title("Audio Waveform", color="#111318", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Time (s)", color="#525866", fontsize=8.5)
-    ax.set_ylabel("Amplitude", color="#525866", fontsize=8.5)
-    ax.tick_params(colors="#525866", labelsize=8)
+    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor=pal["fig_bg"])
+    ax.set_facecolor(pal["ax_bg"])
+    ax.plot(times, y_plot, color=pal["line"], linewidth=0.75)
+    ax.set_title("Audio Waveform", color=pal["text"], fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Time (s)", color=pal["muted"], fontsize=8.5)
+    ax.set_ylabel("Amplitude", color=pal["muted"], fontsize=8.5)
+    ax.tick_params(colors=pal["muted"], labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#E2E5EC")
-    ax.grid(alpha=0.35, color="#CBD5E1")
+        spine.set_color(pal["spine"])
+    ax.grid(alpha=0.35, color=pal["grid"])
     fig.tight_layout()
     return fig
 
 
-def _plot_logmel(feat: np.ndarray, sr: int, hop: int):
+def _plot_logmel(feat: np.ndarray, sr: int, hop: int, theme_mode: str):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor="#FFFFFF")
-    ax.set_facecolor("#F8F9FB")
+    pal = _chart_palette(theme_mode)
+    fig, ax = plt.subplots(figsize=(6.5, 2.8), facecolor=pal["fig_bg"])
+    ax.set_facecolor(pal["ax_bg"])
     im = ax.imshow(
         feat,
         origin="lower",
         aspect="auto",
-        cmap="inferno",
+        cmap=pal["cmap"],
         extent=[0, feat.shape[1] * hop / sr, 0, feat.shape[0]],
     )
-    ax.set_title("Log-Mel Spectrogram (Model Input)", color="#111318", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Time (s)", color="#525866", fontsize=8.5)
-    ax.set_ylabel("Mel Bin", color="#525866", fontsize=8.5)
-    ax.tick_params(colors="#525866", labelsize=8)
+    ax.set_title("Log-Mel Spectrogram (Model Input)", color=pal["text"], fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Time (s)", color=pal["muted"], fontsize=8.5)
+    ax.set_ylabel("Mel Bin", color=pal["muted"], fontsize=8.5)
+    ax.tick_params(colors=pal["muted"], labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#E2E5EC")
+        spine.set_color(pal["spine"])
     cbar = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03)
-    cbar.ax.tick_params(colors="#525866", labelsize=7.5)
-    cbar.set_label("Norm. dB", color="#525866", fontsize=8)
+    cbar.ax.tick_params(colors=pal["muted"], labelsize=7.5)
+    cbar.set_label("Norm. dB", color=pal["muted"], fontsize=8)
     fig.tight_layout()
     return fig
 
 
-def _plot_segment_timeline(probs: list, times: list):
+def _plot_segment_timeline(probs: list, times: list, theme_mode: str):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    pal = _chart_palette(theme_mode)
     mids = [(s + e) * 0.5 for s, e in times]
     pcts = [p * 100.0 for p in probs]
 
-    fig, ax = plt.subplots(figsize=(10.0, 2.4), facecolor="#FFFFFF")
-    ax.set_facecolor("#F8F9FB")
-    ax.plot(mids, pcts, color="#111318", marker="o", markersize=4, linewidth=1.6)
-    ax.axhline(50.0, color="#D97706", linestyle="--", linewidth=1.1, alpha=0.9, label="50% Threshold")
-    ax.fill_between(mids, pcts, 0, color="#111318", alpha=0.07)
+    fig, ax = plt.subplots(figsize=(10.0, 2.4), facecolor=pal["fig_bg"])
+    ax.set_facecolor(pal["ax_bg"])
+    ax.plot(mids, pcts, color=pal["line"], marker="o", markersize=4, linewidth=1.6)
+    ax.axhline(50.0, color="#F59E0B", linestyle="--", linewidth=1.1, alpha=0.9, label="50% Threshold")
+    ax.fill_between(mids, pcts, 0, color=pal["line"], alpha=0.09)
     ax.set_ylim(0, 105)
-    ax.set_title("Segment-by-Segment Deepfake Probability (4.0s Sliding Windows)", color="#111318", fontsize=10, fontweight="bold", pad=8)
-    ax.set_xlabel("Window Center Time (s)", color="#525866", fontsize=8.5)
-    ax.set_ylabel("Fake Prob. (%)", color="#525866", fontsize=8.5)
-    ax.tick_params(colors="#525866", labelsize=8)
+    ax.set_title("Segment-by-Segment Deepfake Probability (4.0s Sliding Windows)", color=pal["text"], fontsize=10, fontweight="bold", pad=8)
+    ax.set_xlabel("Window Center Time (s)", color=pal["muted"], fontsize=8.5)
+    ax.set_ylabel("Fake Prob. (%)", color=pal["muted"], fontsize=8.5)
+    ax.tick_params(colors=pal["muted"], labelsize=8)
     for spine in ax.spines.values():
-        spine.set_color("#E2E5EC")
-    ax.grid(alpha=0.35, color="#CBD5E1")
-    ax.legend(loc="upper right", frameon=False, labelcolor="#D97706", fontsize=8)
+        spine.set_color(pal["spine"])
+    ax.grid(alpha=0.35, color=pal["grid"])
+    ax.legend(loc="upper right", frameon=False, labelcolor="#F59E0B", fontsize=8)
     fig.tight_layout()
     return fig
 
 
-def _render_home_page() -> None:
-    metrics = load_eval_metrics()
-    acc_str = f"{metrics['accuracy']*100:.2f}%" if metrics else "92.27%"
-    eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
-    samples_str = f"{metrics['n_samples']:,}" if metrics else "4,634"
-
-    render_conicorn_3d_stage(acc_str=acc_str, eer_str=eer_str)
-
-    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
-    _, c1, c2, _ = st.columns([1.6, 1.5, 1.4, 1.6])
-    with c1:
-        if st.button("Open Detection Studio →", key="hero_get_started", type="primary", use_container_width=True):
-            _navigate("Detection Studio")
-    with c2:
-        if st.button("Model Architecture", key="hero_arch", type="secondary", use_container_width=True):
-            _navigate("Architecture")
-
-    st.markdown(
-        f"""
-        <div class="statement-wrap">
-            <div class="statement-pill">● WHO WE SERVE</div>
-            <div class="statement-text">
-                We help journalists, investigators, and teams
-                <span class="statement-muted">verify speech authenticity across real-world recordings with zero audio retention.</span>
-            </div>
-        </div>
-
-        <div class="grid-3">
-            <div class="ed-card">
-                <div class="stat-num">{acc_str}<span>ACCURACY</span></div>
-                <div class="ed-body" style="margin-top:0.3rem;">Evaluated on Fake-or-Real benchmark speech clips</div>
-            </div>
-            <div class="ed-card">
-                <div class="stat-num">{eer_str}<span>EER</span></div>
-                <div class="ed-body" style="margin-top:0.3rem;">Equal Error Rate across balanced genuine &amp; spoof audio</div>
-            </div>
-            <div class="ed-card">
-                <div class="stat-num">{samples_str}<span>CLIPS</span></div>
-                <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
-            </div>
-        </div>
-
-        <div class="section-header">
-            <div class="section-kicker">01 · Workflow</div>
-            <h2 class="section-title">Three-Stage Forensic Pipeline</h2>
-        </div>
-        <div class="grid-3">
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">01 · Ingestion</div>
-                    <div class="ed-title">Magic-Byte Validation</div>
-                    <div class="ed-body">Verifies container headers (WAV, FLAC, MP3, OGG, M4A, AAC), rejects silent or corrupt streams, and deletes temp files immediately.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">02 · Spectroscopy</div>
-                    <div class="ed-title">Log-Mel Feature Map</div>
-                    <div class="ed-body">Resamples to 16 kHz mono and extracts instance-normalized 128-bin Log-Mel spectrograms across overlapping 4.0s sliding windows.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">03 · Inference</div>
-                    <div class="ed-title">SpecNetCNN Scoring</div>
-                    <div class="ed-body">4-block 2D CNN evaluates every window in a single CPU batch, surfacing peak synthetic timestamps and REAL vs. FAKE probabilities.</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-header">
-            <div class="section-kicker">02 · Applications</div>
-            <h2 class="section-title">Built For High-Trust Verification</h2>
-        </div>
-        <div class="grid-4">
-            <div class="ed-card">
-                <div>
-                    <div class="ed-title">Journalists</div>
-                    <div class="ed-body">Verify leaked audio clips and interview recordings before publication.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-title">Investigators</div>
-                    <div class="ed-body">Inspect segment-level synthetic spikes across longer voice evidence.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-title">Financial &amp; Support</div>
-                    <div class="ed-body">Screen suspicious voice-call recordings for potential cloning fraud.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-title">Individuals</div>
-                    <div class="ed-body">Check unexpected voice notes from messaging apps in seconds.</div>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown("<div style='height:1.4rem'></div>", unsafe_allow_html=True)
-    st.subheader("Frequently Asked Questions")
-    with st.expander("How does VoxGuard detect AI-generated speech?"):
-        st.markdown(
-            "Every recording is resampled to 16 kHz mono, sliced into overlapping 4.0-second windows, "
-            "converted into 128-bin instance-normalized Log-Mel spectrograms, and scored by a trained "
-            "4-block PyTorch `SpecNetCNN` classifier."
-        )
-    with st.expander("Why does VoxGuard analyze multiple 4-second segments?"):
-        st.markdown(
-            "Longer recordings often contain pauses or natural-sounding intros where synthetic artefacts "
-            "are subtle. Sliding-window inference evaluates the full timeline and aggregates the strongest "
-            "windows so localized TTS or vocoder signatures are not missed."
-        )
-    with st.expander("Are my uploaded audio files stored on the server?"):
-        st.markdown(
-            "No. Uploaded audio is validated in memory, written to a private temporary file only for "
-            "decoding, and deleted immediately after inference completes."
-        )
-
-
-def _render_results(analysis: Dict) -> None:
+def _render_results(analysis: Dict, theme_mode: str) -> None:
     import matplotlib.pyplot as plt
 
     res = analysis["result"]
@@ -440,8 +343,9 @@ def _render_results(analysis: Dict) -> None:
         <div class="meta-box">
             <strong>File:</strong> {meta['filename']} &nbsp;|&nbsp;
             <strong>Duration:</strong> {meta['duration_sec']:.2f}s &nbsp;|&nbsp;
+            <strong>Source SR:</strong> {meta['sample_rate']} Hz &nbsp;|&nbsp;
             <strong>Segments:</strong> {res['segment_count']} &times; 4.0s &nbsp;|&nbsp;
-            <strong>Peak Fake Window:</strong> {res['peak_prob']*100:.1f}% ({peak_start:.1f}s–{peak_end:.1f}s) &nbsp;|&nbsp;
+            <strong>Peak Window:</strong> {res['peak_prob']*100:.1f}% ({peak_start:.1f}s–{peak_end:.1f}s) &nbsp;|&nbsp;
             <strong>Inference:</strong> {analysis['inference_ms']:.0f} ms
         </div>
         """,
@@ -456,16 +360,16 @@ def _render_results(analysis: Dict) -> None:
     st.subheader("Audio Forensics Visualizations")
     v1, v2 = st.columns(2)
     with v1:
-        fig_w = _plot_waveform(analysis["waveform"], analysis["waveform_sr"])
+        fig_w = _plot_waveform(analysis["waveform"], analysis["waveform_sr"], theme_mode)
         st.pyplot(fig_w, use_container_width=True)
         plt.close(fig_w)
     with v2:
-        fig_m = _plot_logmel(analysis["feat"], analysis["model_sr"], analysis["hop_length"])
+        fig_m = _plot_logmel(analysis["feat"], analysis["model_sr"], analysis["hop_length"], theme_mode)
         st.pyplot(fig_m, use_container_width=True)
         plt.close(fig_m)
 
     if res["segment_count"] > 1:
-        fig_t = _plot_segment_timeline(res["segment_probs"], res["segment_times"])
+        fig_t = _plot_segment_timeline(res["segment_probs"], res["segment_times"], theme_mode)
         st.pyplot(fig_t, use_container_width=True)
         plt.close(fig_t)
 
@@ -482,20 +386,20 @@ def _render_results(analysis: Dict) -> None:
             st.table(seg_rows)
 
 
-def _render_detection_page(bundle, db_path: Path) -> None:
-    st.header("Audio Detection Studio")
-    st.caption(
-        "Upload a speech recording or record live audio to inspect acoustic features and run SpecNetCNN classification."
-    )
+def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
     st.markdown(
         """
+        <div class="section-header">
+            <div class="section-kicker">Stage 02 · Audio Detection Studio</div>
+            <h2 class="section-title">Upload or Record Speech for Forensic Scoring</h2>
+        </div>
         <div class="grid-4" style="margin-bottom:1.1rem;">
             <div class="ed-card">
-                <div class="ed-kicker">Formats</div>
+                <div class="ed-kicker">Containers</div>
                 <div class="ed-body">WAV · FLAC · MP3 · OGG · M4A · AAC</div>
             </div>
             <div class="ed-card">
-                <div class="ed-kicker">Limits</div>
+                <div class="ed-kicker">Bounds</div>
                 <div class="ed-body">Max 15 MB · 0.1s – 120s duration</div>
             </div>
             <div class="ed-card">
@@ -524,22 +428,13 @@ def _render_detection_page(bundle, db_path: Path) -> None:
 
     active_file = uploaded or mic_audio
     if active_file is None:
-        st.info("Select an audio file or record a voice sample above to begin analysis.")
+        st.info("Select an audio file or record a voice sample above to unlock Stage 03 Results.")
         with st.expander("What each verdict means"):
             st.markdown(
                 "- **REAL (Genuine Human)**: Acoustic and harmonic patterns across the 4.0s windows align with natural human speech.\n"
                 "- **FAKE (AI-Generated)**: Sliding windows detected vocoder/TTS spectro-temporal artefacts above the 50% threshold.\n"
                 "- **Confidence Percentage**: Model probability of the predicted class; always inspect the segment timeline for localized spikes."
             )
-        recent = list_entries(db_path)[:5]
-        if recent:
-            st.subheader("Recent Session Analyses")
-            for row in recent:
-                st.caption(
-                    f"`{row['created_at']}` · **{row['filename']}** · "
-                    f"**{row['prediction']}** ({row['confidence']*100:.1f}% confidence, "
-                    f"{row['duration_sec']:.2f}s)"
-                )
         return
 
     raw_bytes = bytes(active_file.getbuffer())
@@ -552,7 +447,6 @@ def _render_detection_page(bundle, db_path: Path) -> None:
 
     size_kb = len(raw_bytes) / 1024.0
     st.audio(raw_bytes, format=f"audio/{ext.lstrip('.')}")
-
     st.caption(
         f"Selected: **{clean_name}** · Size: **{size_kb:.1f} KB** · "
         f"Format: **{ext.lstrip('.').upper()}**"
@@ -613,23 +507,39 @@ def _render_detection_page(bundle, db_path: Path) -> None:
             "hop_length": bundle.feat_cfg.hop_length,
             "inference_ms": inference_ms,
         }
+        st.session_state["unlocked_stage"] = max(st.session_state.get("unlocked_stage", 1), 4)
 
     last = st.session_state.get("last_analysis")
     if last and last.get("upload_sig") == (clean_name, len(raw_bytes)):
-        _render_results(last)
+        st.markdown(
+            """
+            <div class="section-header">
+                <div class="section-kicker">Stage 03 · Forensic Results &amp; Spectroscopy</div>
+                <h2 class="section-title">Classification &amp; Time–Frequency Breakdown</h2>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        _render_results(last, theme_mode)
 
 
-def _render_history_page(db_path: Path) -> None:
-    st.header("Session Analysis History")
+def _render_history_section(db_path: Path) -> None:
+    st.markdown(
+        """
+        <div class="section-header">
+            <div class="section-kicker">Stage 04 · Session Audit Log</div>
+            <h2 class="section-title">Analysis History &amp; CSV Export</h2>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.caption(
         "Metadata is stored in a session-scoped SQLite database. Uploaded audio recordings are never retained."
     )
 
     entries = list_entries(db_path)
     if not entries:
-        st.info("No analyses recorded in this session yet. Go to Detection Studio to analyze an audio clip.")
-        if st.button("Go to Detection Studio →", type="primary"):
-            _navigate("Detection Studio")
+        st.info("No analyses recorded in this session yet. Analyze an audio clip in Stage 02 to populate history.")
         return
 
     stats = get_summary_stats(db_path)
@@ -663,7 +573,7 @@ def _render_history_page(db_path: Path) -> None:
             clear_entries(db_path)
             st.rerun()
 
-    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.4rem'></div>", unsafe_allow_html=True)
     for row in entries:
         col_info, col_del = st.columns([6, 1])
         with col_info:
@@ -680,19 +590,27 @@ def _render_history_page(db_path: Path) -> None:
                 st.rerun()
 
 
-def _render_architecture_page() -> None:
-    st.header("Architecture & Backend Pipeline")
+def _render_architecture_section() -> None:
+    st.markdown(
+        """
+        <div class="section-header">
+            <div class="section-kicker">Stage 05 · Backend Architecture &amp; Technical Specifications</div>
+            <h2 class="section-title">SpecNetCNN Signal Processing &amp; Security Pipeline</h2>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.markdown(
         """
         **VoxGuard AI** ([`SURYA00714/deepfake-voice-detection-voxguard`](https://github.com/SURYA00714/deepfake-voice-detection-voxguard))
-        runs a self-contained PyTorch **SpecNetCNN** audio-forensics backend (`models/best_model.pt`)
-        with deterministic training-time signal processing and batched CPU inference.
+        executes a deterministic PyTorch **SpecNetCNN** audio-forensics pipeline (`models/best_model.pt`)
+        with zero external inference APIs.
         """
     )
 
     st.markdown(
         """
-        <div class="grid-4" style="margin:1rem 0 1.5rem 0;">
+        <div class="grid-4" style="margin:1rem 0 1.35rem 0;">
             <div class="ed-card">
                 <div class="ed-kicker">app/audio_utils.py</div>
                 <div class="ed-title">Ingestion Guard</div>
@@ -720,32 +638,33 @@ def _render_architecture_page() -> None:
 
     metrics = load_eval_metrics()
     if metrics:
-        st.subheader("Recorded Test Metrics (Fake-or-Real Dataset)")
+        st.subheader("Holdout Evaluation Metrics (Fake-or-Real Dataset)")
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Test Accuracy", f"{metrics['accuracy']*100:.2f}%")
         m2.metric("Equal Error Rate (EER)", f"{metrics['eer']*100:.2f}%")
         m3.metric("Genuine Accuracy", f"{metrics['per_class_accuracy']['Genuine']*100:.2f}%")
         m4.metric("Deepfake Accuracy", f"{metrics['per_class_accuracy']['Deepfake']*100:.2f}%")
 
-    st.subheader("DSP & Feature Extraction Parameters")
+    st.subheader("DSP & Feature Extraction Specifications")
     st.table(
         [
-            {"Parameter": "Sample Rate", "Value": "16,000 Hz (mono)", "Purpose": "Uniform Nyquist range (0–8 kHz) across codecs"},
-            {"Parameter": "Window / Hop", "Value": "4.0s window · 2.0s hop", "Purpose": "Captures localized TTS artefacts in long recordings"},
-            {"Parameter": "STFT Config", "Value": "n_fft=1024 · hop_length=256 · win=1024", "Purpose": "High spectro-temporal resolution (251 frames/4s)"},
-            {"Parameter": "Mel Filterbank", "Value": "128 bins · 20 Hz – 8,000 Hz · top_db=80", "Purpose": "Exposes vocoder harmonic smoothing & phase cues"},
-            {"Parameter": "Normalization", "Value": "Per-clip Instance Z-score", "Purpose": "Eliminates microphone gain & loudness bias"},
+            {"Parameter": "Sample Rate", "Value": "16,000 Hz (mono)", "Technical Role": "Uniform Nyquist range (0–8 kHz) across all codecs"},
+            {"Parameter": "Window / Hop", "Value": "4.0s (64,000 samples) · 2.0s hop", "Technical Role": "Captures localized TTS/vocoder artefacts in long clips"},
+            {"Parameter": "STFT Config", "Value": "n_fft=1024 · hop_length=256 · win=1024", "Technical Role": "Produces 251 time frames per 4.0s window"},
+            {"Parameter": "Mel Filterbank", "Value": "128 bins · 20–8,000 Hz · top_db=80.0", "Technical Role": "Highlights harmonic smoothing & phase discontinuities"},
+            {"Parameter": "Normalization", "Value": "(X − μ) / (σ + 1e-6)", "Technical Role": "Per-clip Z-score removes microphone gain & loudness bias"},
+            {"Parameter": "Aggregation", "Value": "Top-K Mean (k ≤ 3 windows)", "Technical Role": "Surfaces peak synthetic segments without inflating false positives"},
         ]
     )
 
     st.subheader("SpecNetCNN Layer Specification")
     st.table(
         [
-            {"Stage": "ConvBlock 1", "Configuration": "Conv2d(1→32, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 32, 64, 125)"},
-            {"Stage": "ConvBlock 2", "Configuration": "Conv2d(32→64, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 64, 32, 62)"},
-            {"Stage": "ConvBlock 3", "Configuration": "Conv2d(64→128, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 128, 16, 31)"},
-            {"Stage": "ConvBlock 4", "Configuration": "Conv2d(128→128, 3×3) ×2 · BN · ReLU · MaxPool(2)", "Output Shape": "(B, 128, 8, 15)"},
-            {"Stage": "Global Pool & Head", "Configuration": "AdaptiveAvgPool2d(1) → Linear(128→64) → Linear(64→2)", "Output Shape": "(B, 2) Logits"},
+            {"Stage": "ConvBlock 1", "Configuration": "Conv2d(1→32, 3×3) ×2 · BN · ReLU · MaxPool(2) · Dropout2d(0.3)", "Output Shape": "(B, 32, 64, 125)"},
+            {"Stage": "ConvBlock 2", "Configuration": "Conv2d(32→64, 3×3) ×2 · BN · ReLU · MaxPool(2) · Dropout2d(0.3)", "Output Shape": "(B, 64, 32, 62)"},
+            {"Stage": "ConvBlock 3", "Configuration": "Conv2d(64→128, 3×3) ×2 · BN · ReLU · MaxPool(2) · Dropout2d(0.3)", "Output Shape": "(B, 128, 16, 31)"},
+            {"Stage": "ConvBlock 4", "Configuration": "Conv2d(128→128, 3×3) ×2 · BN · ReLU · MaxPool(2) · Dropout2d(0.3)", "Output Shape": "(B, 128, 8, 15)"},
+            {"Stage": "Global Pool & Head", "Configuration": "AdaptiveAvgPool2d(1) → Linear(128→64) → ReLU → Dropout(0.3) → Linear(64→2)", "Output Shape": "(B, 2) Logits"},
         ]
     )
 
@@ -761,17 +680,12 @@ def _render_architecture_page() -> None:
         for idx, (title, fig_path) in enumerate(existing_figs):
             cols[idx].image(str(fig_path), caption=title, use_container_width=True)
 
-    st.subheader("Repository")
-    st.markdown(
-        "- **Source Repository**: [`SURYA00714/deepfake-voice-detection-voxguard`](https://github.com/SURYA00714/deepfake-voice-detection-voxguard)"
-    )
 
-
-def _render_security_page() -> None:
-    st.header("Security, Privacy & Ephemeral Lifecycle")
+def _render_security_section() -> None:
+    st.subheader("Security, Privacy & Validated Container Signatures")
     st.markdown(
         """
-        <div class="grid-4" style="margin:0.75rem 0 1.4rem 0;">
+        <div class="grid-4" style="margin:0.65rem 0 1.25rem 0;">
             <div class="ed-card">
                 <div class="ed-kicker">Step 01</div>
                 <div class="ed-title">Magic-Byte Check</div>
@@ -796,8 +710,6 @@ def _render_security_page() -> None:
         """,
         unsafe_allow_html=True,
     )
-
-    st.subheader("Validated Container Signatures")
     st.table(
         [
             {"Format": "WAV", "Magic Header": "RIFF....WAVE", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
@@ -808,26 +720,108 @@ def _render_security_page() -> None:
             {"Format": "AAC", "Magic Header": "0xFFF ADTS / ftyp", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
         ]
     )
-
     st.markdown(
         f'<div class="disclaimer-box"><strong>Forensic Disclaimer:</strong> {DISCLAIMER_TEXT}</div>',
         unsafe_allow_html=True,
     )
 
 
+def _render_single_page_flow(bundle, db_path: Path, theme_mode: str) -> None:
+    metrics = load_eval_metrics()
+    acc_str = f"{metrics['accuracy']*100:.2f}%" if metrics else "92.27%"
+    eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
+    samples_str = f"{metrics['n_samples']:,}" if metrics else "4,634"
+    unlocked = st.session_state.get("unlocked_stage", 1)
+
+    render_conicorn_3d_stage(acc_str=acc_str, eer_str=eer_str, theme_mode=theme_mode)
+
+    _, c1, c2, _ = st.columns([1.4, 1.6, 1.6, 1.4])
+    with c1:
+        if st.button("Start Forensic Scan (Unlock Studio) →", key="hero_unlock_studio", type="primary", use_container_width=True):
+            st.session_state["unlocked_stage"] = max(unlocked, 2)
+            st.rerun()
+    with c2:
+        if st.button("Unlock All Technical Sections ↓", key="hero_unlock_all", type="secondary", use_container_width=True):
+            st.session_state["unlocked_stage"] = 5
+            st.rerun()
+
+    # Progressive Stage Stepper
+    stages = [
+        (1, "01 · 3D Overview"),
+        (2, "02 · Detection Studio"),
+        (3, "03 · Results & Plots"),
+        (4, "04 · Session History"),
+        (5, "05 · Architecture & Security"),
+    ]
+    chips_html = "".join(
+        f'<span class="stage-chip {"unlocked" if unlocked >= num else ""}">{"✓ " if unlocked >= num else "🔒 "}{lbl}</span>'
+        for num, lbl in stages
+    )
+    st.markdown(
+        f'<div class="stage-banner"><span class="ed-kicker" style="margin:0;">Progressive Workflow</span><div style="display:flex;gap:6px;flex-wrap:wrap;">{chips_html}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    # Always show concise Statement + Benchmark Telemetry on Stage 01
+    st.markdown(
+        f"""
+        <div class="statement-wrap">
+            <div class="statement-pill">● WHO WE SERVE</div>
+            <div class="statement-text">
+                We help journalists, investigators, and teams
+                <span class="statement-muted">verify speech authenticity across real-world recordings with zero audio retention.</span>
+            </div>
+        </div>
+        <div class="grid-3">
+            <div class="ed-card">
+                <div class="stat-num">{acc_str}<span>ACCURACY</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Evaluated on Fake-or-Real benchmark speech clips</div>
+            </div>
+            <div class="ed-card">
+                <div class="stat-num">{eer_str}<span>EER</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Equal Error Rate across balanced genuine &amp; spoof audio</div>
+            </div>
+            <div class="ed-card">
+                <div class="stat-num">{samples_str}<span>CLIPS</span></div>
+                <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if unlocked >= 2:
+        _render_detection_section(bundle, db_path, theme_mode)
+    else:
+        st.info("Stage 02 (Detection Studio) is locked. Click **Start Forensic Scan →** above to unlock audio upload & microphone analysis.")
+
+    if unlocked >= 4:
+        _render_history_section(db_path)
+        if unlocked < 5:
+            _, u_col, _ = st.columns([1.5, 2.0, 1.5])
+            if u_col.button("Unlock Stage 05: Architecture & Security →", key="unlock_stage_5", type="secondary", use_container_width=True):
+                st.session_state["unlocked_stage"] = 5
+                st.rerun()
+
+    if unlocked >= 5:
+        _render_architecture_section()
+        _render_security_section()
+
+
 def main() -> None:
-    inject_global_styles()
     db_path = _init_session()
+    theme_mode = st.session_state.get("theme", "light")
+    inject_global_styles(theme_mode)
 
     if not st.session_state["booted"]:
         boot_slot = st.empty()
         with boot_slot.container():
-            render_loading_screen()
+            render_loading_screen(theme_mode)
         try:
             get_model_bundle(DEFAULT_MODEL)
         except Exception:
             pass
-        time.sleep(0.85)
+        time.sleep(0.75)
         st.session_state["booted"] = True
         boot_slot.empty()
 
@@ -847,17 +841,17 @@ def main() -> None:
 
     page = st.session_state.get("page", "Home")
     if page == "Home":
-        _render_home_page()
+        _render_single_page_flow(bundle, db_path, theme_mode)
     elif page == "Detection Studio":
-        _render_detection_page(bundle, db_path)
+        _render_detection_section(bundle, db_path, theme_mode)
     elif page == "Analysis History":
-        _render_history_page(db_path)
+        _render_history_section(db_path)
     elif page == "Architecture":
-        _render_architecture_page()
+        _render_architecture_section()
     elif page == "Security":
-        _render_security_page()
+        _render_security_section()
     else:
-        _render_home_page()
+        _render_single_page_flow(bundle, db_path, theme_mode)
 
 
 if __name__ == "__main__":
