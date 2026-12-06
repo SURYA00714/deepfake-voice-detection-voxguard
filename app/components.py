@@ -537,162 +537,273 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           const canvas = document.getElementById('gl-canvas');
           if (!window.THREE || !canvas) return;
 
-          let renderer, scene, camera, animId;
+          let renderer, scene, camera, animId = null, isVisible = true;
           try {{
-            renderer = new THREE.WebGLRenderer({{ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }});
+            renderer = new THREE.WebGLRenderer({{
+              canvas,
+              antialias: true,
+              alpha: true,
+              powerPreference: 'high-performance'
+            }});
           }} catch (e) {{ return; }}
 
           const w = stage.clientWidth || 960;
           const h = stage.clientHeight || 510;
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.setSize(w, h, false);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.18;
 
           scene = new THREE.Scene();
-          camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-          camera.position.set(0, 0.25, 6.1);
+          camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+          camera.position.set(0, 0.25, 6.3);
 
-          // Studio Lighting for Glossy Obsidian Headphones
-          scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-          const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-          keyLight.position.set(4, 6, 5);
+          // Procedural Studio Softbox Environment Map (1 draw-free DataTexture for realistic PBR reflections)
+          const envSize = 64;
+          const envData = new Uint8Array(envSize * envSize * 4);
+          for (let y = 0; y < envSize; y++) {{
+            for (let x = 0; x < envSize; x++) {{
+              const u = x / envSize, v = y / envSize;
+              const softboxTop = Math.exp(-Math.pow((v - 0.82) * 4.5, 2)) * 245;
+              const rimLeft = Math.exp(-Math.pow((u - 0.18) * 5.0, 2)) * 180;
+              const rimRight = Math.exp(-Math.pow((u - 0.84) * 5.0, 2)) * 165;
+              const base = 55 + softboxTop * 0.65;
+              const idx = (y * envSize + x) * 4;
+              envData[idx]     = Math.min(255, base + rimRight * 0.45);
+              envData[idx + 1] = Math.min(255, base + rimLeft * 0.35 + rimRight * 0.35);
+              envData[idx + 2] = Math.min(255, base + rimLeft * 0.6);
+              envData[idx + 3] = 255;
+            }}
+          }}
+          const envTex = new THREE.DataTexture(envData, envSize, envSize, THREE.RGBAFormat);
+          envTex.mapping = THREE.EquirectangularReflectionMapping;
+          envTex.needsUpdate = true;
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const envRT = pmrem.fromEquirectangular(envTex);
+          scene.environment = envRT.texture;
+
+          // Studio Key / Rim / Fill Lighting
+          scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+          keyLight.position.set(4.5, 6.5, 5.5);
           scene.add(keyLight);
+          const rimLightL = new THREE.DirectionalLight(0xc7d2fe, 1.8);
+          rimLightL.position.set(-5.5, 2.0, 3.5);
+          scene.add(rimLightL);
+          const rimLightR = new THREE.DirectionalLight(0xfef3c7, 1.5);
+          rimLightR.position.set(5.5, -2.5, 3.5);
+          scene.add(rimLightR);
 
-          const rimLeft = new THREE.DirectionalLight(0xbae6fd, 1.8);
-          rimLeft.position.set(-5, 2, 3);
-          scene.add(rimLeft);
+          // PBR Materials
+          const anodizedMat = new THREE.MeshPhysicalMaterial({{
+            color: 0x16181f,
+            metalness: 0.78,
+            roughness: 0.24,
+            clearcoat: 0.85,
+            clearcoatRoughness: 0.12,
+            envMapIntensity: 1.4
+          }});
+          const titaniumMat = new THREE.MeshStandardMaterial({{
+            color: 0xa1a8b8,
+            metalness: 0.94,
+            roughness: 0.18,
+            envMapIntensity: 1.5
+          }});
+          const leatherMat = new THREE.MeshStandardMaterial({{
+            color: 0x1e2028,
+            metalness: 0.08,
+            roughness: 0.72,
+            envMapIntensity: 0.8
+          }});
+          const grilleMat = new THREE.MeshStandardMaterial({{
+            color: 0x0d0f14,
+            metalness: 0.55,
+            roughness: 0.45
+          }});
 
-          const rimRight = new THREE.PointLight(0xfde68a, 1.4, 18);
-          rimRight.position.set(4, -3, 4);
-          scene.add(rimRight);
-
-          // Procedural 3D Studio Headphones Group
           const hpGroup = new THREE.Group();
-          const shellMat = new THREE.MeshStandardMaterial({{
-            color: 0x181b22,
-            metalness: 0.82,
-            roughness: 0.22,
-          }});
-          const padMat = new THREE.MeshStandardMaterial({{
-            color: 0x262a34,
-            metalness: 0.35,
-            roughness: 0.65,
-          }});
-          const accentMat = new THREE.MeshStandardMaterial({{
-            color: 0x94a3b8,
-            metalness: 0.92,
-            roughness: 0.15,
-          }});
+          const disposables = [envTex, envRT, anodizedMat, titaniumMat, leatherMat, grilleMat];
 
-          // Headband arch
-          const bandGeo = new THREE.TorusGeometry(1.48, 0.14, 24, 64, Math.PI * 1.08);
-          const band = new THREE.Mesh(bandGeo, shellMat);
-          band.rotation.z = -Math.PI * 0.04;
-          band.position.y = 0.25;
-          hpGroup.add(band);
+          // 1. Ergonomic Contoured Headband (Outer Metal + Inner Cushion)
+          const bandPts = [];
+          for (let i = 0; i <= 32; i++) {{
+            const a = Math.PI * (0.06 + 0.88 * (i / 32));
+            bandPts.push(new THREE.Vector3(Math.cos(a) * 1.48, Math.sin(a) * 1.56 + 0.12, 0));
+          }}
+          const bandCurve = new THREE.CatmullRomCurve3(bandPts);
+          const outerBandGeo = new THREE.TubeGeometry(bandCurve, 48, 0.12, 16, false);
+          const innerPadPts = bandPts.slice(5, 28).map((p) => new THREE.Vector3(p.x * 0.94, p.y - 0.05, 0));
+          const innerPadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(innerPadPts), 32, 0.13, 14, false);
+          disposables.push(outerBandGeo, innerPadGeo);
+          hpGroup.add(new THREE.Mesh(outerBandGeo, anodizedMat));
+          hpGroup.add(new THREE.Mesh(innerPadGeo, leatherMat));
 
-          // Left & Right Earcups
-          const cupGeo = new THREE.CylinderGeometry(0.66, 0.62, 0.42, 40);
-          const cushionGeo = new THREE.TorusGeometry(0.56, 0.16, 20, 48);
-          const ringGeo = new THREE.TorusGeometry(0.46, 0.03, 12, 40);
+          // 2. Sculpted Lathe Earcup Profile (Beveled Studio Dome)
+          const cupProfile = [
+            new THREE.Vector2(0.0, -0.22),
+            new THREE.Vector2(0.42, -0.22),
+            new THREE.Vector2(0.58, -0.18),
+            new THREE.Vector2(0.68, -0.06),
+            new THREE.Vector2(0.68,  0.14),
+            new THREE.Vector2(0.58,  0.22),
+            new THREE.Vector2(0.0,   0.22),
+          ];
+          const cupGeo = new THREE.LatheGeometry(cupProfile, 40);
+          const cushionGeo = new THREE.TorusGeometry(0.56, 0.18, 22, 48);
+          const trimGeo = new THREE.TorusGeometry(0.56, 0.025, 12, 48);
+          const sliderGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.55, 16);
+          const yokeGeo = new THREE.TorusGeometry(0.72, 0.045, 12, 32, Math.PI * 0.72);
+          const innerGrilleGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32);
+          disposables.push(cupGeo, cushionGeo, trimGeo, sliderGeo, yokeGeo, innerGrilleGeo);
 
           [-1, 1].forEach((side) => {{
-            const cup = new THREE.Mesh(cupGeo, shellMat);
-            cup.rotation.z = Math.PI / 2;
-            cup.position.set(side * 1.52, -0.18, 0);
-            hpGroup.add(cup);
+            // Telescopic Titanium Slider
+            const slider = new THREE.Mesh(sliderGeo, titaniumMat);
+            slider.position.set(side * 1.44, 0.25, 0);
+            slider.rotation.z = side * -0.08;
+            hpGroup.add(slider);
 
-            const cushion = new THREE.Mesh(cushionGeo, padMat);
-            cushion.rotation.y = Math.PI / 2;
-            cushion.position.set(side * 1.30, -0.18, 0);
-            hpGroup.add(cushion);
+            // Swivel Yoke Arm
+            const yoke = new THREE.Mesh(yokeGeo, titaniumMat);
+            yoke.position.set(side * 1.48, -0.24, 0);
+            yoke.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+            yoke.rotation.z = -Math.PI * 0.36;
+            hpGroup.add(yoke);
 
-            const trim = new THREE.Mesh(ringGeo, accentMat);
+            // Sculpted Earcup Assembly
+            const cupAsm = new THREE.Group();
+            cupAsm.position.set(side * 1.46, -0.24, 0);
+            cupAsm.rotation.z = side * 0.08;
+
+            const shell = new THREE.Mesh(cupGeo, anodizedMat);
+            shell.rotation.z = side * -Math.PI / 2;
+            shell.position.x = side * 0.14;
+            cupAsm.add(shell);
+
+            const trim = new THREE.Mesh(trimGeo, titaniumMat);
             trim.rotation.y = Math.PI / 2;
-            trim.position.set(side * 1.74, -0.18, 0);
-            hpGroup.add(trim);
+            trim.position.x = side * 0.35;
+            cupAsm.add(trim);
+
+            const cushion = new THREE.Mesh(cushionGeo, leatherMat);
+            cushion.rotation.y = Math.PI / 2;
+            cushion.position.x = side * -0.06;
+            cupAsm.add(cushion);
+
+            const grille = new THREE.Mesh(innerGrilleGeo, grilleMat);
+            grille.rotation.z = Math.PI / 2;
+            grille.position.x = side * -0.02;
+            cupAsm.add(grille);
+
+            hpGroup.add(cupAsm);
           }});
 
-          hpGroup.scale.set(1.18, 1.18, 1.18);
+          hpGroup.scale.set(1.16, 1.16, 1.16);
           scene.add(hpGroup);
 
-          // Frequency Wavelength Lines & Spectrum Bars
+          // 3. InstancedMesh Frequency Spectrum Bars (Single GPU Draw Call)
+          const barCount = 60;
+          const barGeo = new THREE.BoxGeometry(0.065, 1.0, 0.065);
+          const barMat = new THREE.MeshStandardMaterial({{
+            color: 0x111318,
+            metalness: 0.65,
+            roughness: 0.28,
+            transparent: true,
+            opacity: 0.55
+          }});
+          const instBars = new THREE.InstancedMesh(barGeo, barMat, barCount);
+          const dummy = new THREE.Object3D();
+          scene.add(instBars);
+          disposables.push(barGeo, barMat);
+
+          // 4. Multi-Harmonic Frequency Wavelength Ribbons
           const waveLines = [];
-          const wavePts = 140;
+          const wavePts = 128;
           [0, 1, 2].forEach((wi) => {{
             const wGeo = new THREE.BufferGeometry();
             const wPos = new Float32Array(wavePts * 3);
             for (let i = 0; i < wavePts; i++) {{
-              wPos[i * 3] = ((i / (wavePts - 1)) - 0.5) * 11.5;
+              wPos[i * 3] = ((i / (wavePts - 1)) - 0.5) * 11.6;
               wPos[i * 3 + 1] = -0.2;
-              wPos[i * 3 + 2] = -0.7 - wi * 0.35;
+              wPos[i * 3 + 2] = -0.75 - wi * 0.35;
             }}
             wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
             const wMat = new THREE.LineBasicMaterial({{
               color: wi === 0 ? 0x111318 : (wi === 1 ? 0x334155 : 0x64748b),
               transparent: true,
-              opacity: 0.65 - wi * 0.18
+              opacity: 0.72 - wi * 0.2
             }});
             const line = new THREE.Line(wGeo, wMat);
             scene.add(line);
-            waveLines.push({{ line, wGeo, wMat, idx: wi }});
+            waveLines.push({{ wGeo, wMat, idx: wi }});
+            disposables.push(wGeo, wMat);
           }});
-
-          // Frequency Spectrum Bars
-          const barCount = 44;
-          const barGeo = new THREE.BoxGeometry(0.08, 1.0, 0.08);
-          const barMat = new THREE.MeshStandardMaterial({{
-            color: 0x111318,
-            metalness: 0.5,
-            roughness: 0.3,
-            transparent: true,
-            opacity: 0.48
-          }});
-          const bars = [];
-          for (let b = 0; b < barCount; b++) {{
-            const mesh = new THREE.Mesh(barGeo, barMat);
-            const x = ((b / (barCount - 1)) - 0.5) * 9.8;
-            mesh.position.set(x, -1.65, -0.8);
-            scene.add(mesh);
-            bars.push({{ mesh, x, idx: b }});
-          }}
 
           let tx = 0, ty = 0;
           stage.addEventListener('pointermove', (e) => {{
             const r = stage.getBoundingClientRect();
-            tx = ((e.clientX - r.left) / r.width - 0.5) * 0.7;
-            ty = ((e.clientY - r.top) / r.height - 0.5) * 0.45;
+            tx = ((e.clientX - r.left) / r.width - 0.5) * 0.68;
+            ty = ((e.clientY - r.top) / r.height - 0.5) * 0.42;
           }});
 
+          const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const clock = new THREE.Clock();
-          function animate() {{
-            animId = requestAnimationFrame(animate);
-            const t = clock.getElapsedTime();
 
-            hpGroup.rotation.y = Math.sin(t * 0.45) * 0.28 + tx;
-            hpGroup.rotation.x = Math.cos(t * 0.35) * 0.08 + ty;
-            hpGroup.position.y = Math.sin(t * 1.1) * 0.08;
+          function renderFrame(t) {{
+            hpGroup.rotation.y = Math.sin(t * 0.42) * 0.28 + tx;
+            hpGroup.rotation.x = Math.cos(t * 0.34) * 0.08 + ty;
+            hpGroup.position.y = Math.sin(t * 1.05) * 0.06;
 
             waveLines.forEach(({{ wGeo, idx }}) => {{
               const pos = wGeo.attributes.position;
               for (let i = 0; i < wavePts; i++) {{
                 const x = pos.array[i * 3];
-                const env = Math.exp(-Math.abs(x) * 0.18);
-                const freq = 1.8 + idx * 0.7;
-                pos.array[i * 3 + 1] = -0.2 + Math.sin(x * freq - t * (3.2 + idx)) * (0.75 * env + 0.12);
+                const env = Math.exp(-Math.abs(x) * 0.17);
+                const freq = 1.7 + idx * 0.75;
+                pos.array[i * 3 + 1] = -0.18 + Math.sin(x * freq - t * (3.0 + idx * 0.9)) * (0.78 * env + 0.1);
               }}
               pos.needsUpdate = true;
             }});
 
-            bars.forEach(({{ mesh, x, idx }}) => {{
-              const env = Math.exp(-Math.abs(x) * 0.15);
-              const s = 0.25 + Math.abs(Math.sin(t * 3.8 + idx * 0.42)) * (1.4 * env + 0.25);
-              mesh.scale.y = s;
-              mesh.position.y = -1.7 + s * 0.35;
-            }});
+            for (let b = 0; b < barCount; b++) {{
+              const x = ((b / (barCount - 1)) - 0.5) * 10.2;
+              const env = Math.exp(-Math.abs(x) * 0.16);
+              const s = 0.22 + Math.abs(Math.sin(t * 3.6 + b * 0.38) * Math.cos(t * 1.4 - b * 0.2)) * (1.55 * env + 0.25);
+              dummy.position.set(x, -1.72 + s * 0.32, -0.9);
+              dummy.scale.set(1, s, 1);
+              dummy.updateMatrix();
+              instBars.setMatrixAt(b, dummy.matrix);
+            }}
+            instBars.instanceMatrix.needsUpdate = true;
 
             renderer.render(scene, camera);
           }}
-          animate();
+
+          function animate() {{
+            if (!isVisible || document.hidden) {{
+              animId = null;
+              return;
+            }}
+            animId = requestAnimationFrame(animate);
+            renderFrame(clock.getElapsedTime());
+          }}
+
+          if (reducedMotion) {{
+            renderFrame(0.4);
+          }} else {{
+            animate();
+          }}
+
+          // Auto-pause when off-screen or tab hidden to save GPU/battery
+          const visObs = new IntersectionObserver((entries) => {{
+            isVisible = entries[0].isIntersecting;
+            if (isVisible && !animId && !reducedMotion) animate();
+          }}, {{ threshold: 0.05 }});
+          visObs.observe(stage);
+
+          document.addEventListener('visibilitychange', () => {{
+            if (!document.hidden && isVisible && !animId && !reducedMotion) animate();
+          }});
 
           function onResize() {{
             const nw = stage.clientWidth || 960, nh = stage.clientHeight || 510;
@@ -702,12 +813,11 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           }}
           window.addEventListener('resize', onResize);
           window.addEventListener('beforeunload', () => {{
-            cancelAnimationFrame(animId);
+            if (animId) cancelAnimationFrame(animId);
+            visObs.disconnect();
             window.removeEventListener('resize', onResize);
-            bandGeo.dispose(); cupGeo.dispose(); cushionGeo.dispose(); ringGeo.dispose();
-            shellMat.dispose(); padMat.dispose(); accentMat.dispose();
-            barGeo.dispose(); barMat.dispose();
-            waveLines.forEach((w) => {{ w.wGeo.dispose(); w.wMat.dispose(); }});
+            disposables.forEach((d) => d && d.dispose && d.dispose());
+            pmrem.dispose();
             renderer.dispose();
           }});
         }})();
