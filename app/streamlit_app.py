@@ -196,12 +196,12 @@ def _chart_palette(theme_mode: str) -> Dict[str, str]:
     if theme_mode == "amoled":
         return {
             "fig_bg": "#000000",
-            "ax_bg": "#0A0D14",
-            "line": "#22D3EE",
-            "text": "#F8FAFC",
-            "muted": "#94A3B8",
-            "spine": "#1E293B",
-            "grid": "#1E293B",
+            "ax_bg": "#0A0A0D",
+            "line": "#F5F5F7",
+            "text": "#F5F5F7",
+            "muted": "#A1A1AA",
+            "spine": "#27272A",
+            "grid": "#27272A",
             "cmap": "magma",
         }
     return {

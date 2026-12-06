@@ -1,6 +1,7 @@
 """
 VoxGuard AI — Dual-Theme Design System (Conicorn Light Studio & True AMOLED Black)
-+ Procedural Three.js 3D Studio Headphones & Multi-Harmonic Wavelength Stage.
+with Monochrome Platinum/Titanium accents (zero blue/cyan neon slop) and full
+Streamlit widget styling parity across all pages.
 """
 from __future__ import annotations
 
@@ -11,21 +12,27 @@ import streamlit.components.v1 as components
 def _build_css(theme_mode: str) -> str:
     is_amoled = theme_mode == "amoled"
     bg_canvas = "#000000" if is_amoled else "#F2F3F6"
-    bg_surface = "#0A0D14" if is_amoled else "#FFFFFF"
-    bg_elevated = "#111622" if is_amoled else "#F8F9FB"
-    ink_primary = "#F8FAFC" if is_amoled else "#111318"
-    ink_secondary = "#94A3B8" if is_amoled else "#525866"
-    ink_muted = "#64748B" if is_amoled else "#8B92A2"
-    border_hairline = "rgba(255, 255, 255, 0.12)" if is_amoled else "rgba(17, 19, 24, 0.08)"
-    border_strong = "rgba(255, 255, 255, 0.24)" if is_amoled else "rgba(17, 19, 24, 0.18)"
-    primary_btn_bg = "#22D3EE" if is_amoled else "#111318"
+    bg_surface = "#0A0A0D" if is_amoled else "#FFFFFF"
+    bg_elevated = "#131318" if is_amoled else "#F8F9FB"
+    ink_primary = "#F5F5F7" if is_amoled else "#111318"
+    ink_secondary = "#A1A1AA" if is_amoled else "#525866"
+    ink_muted = "#71717A" if is_amoled else "#8B92A2"
+    border_hairline = "rgba(255, 255, 255, 0.12)" if is_amoled else "rgba(17, 19, 24, 0.09)"
+    border_strong = "rgba(255, 255, 255, 0.26)" if is_amoled else "rgba(17, 19, 24, 0.20)"
+
+    # Monochrome Platinum (AMOLED) / Obsidian (Light) primary button & accent
+    primary_btn_bg = "#F5F5F7" if is_amoled else "#111318"
     primary_btn_fg = "#000000" if is_amoled else "#FFFFFF"
-    primary_btn_hover = "#67E8F9" if is_amoled else "#252A34"
-    dropzone_border = "rgba(34, 211, 238, 0.35)" if is_amoled else "rgba(17, 19, 24, 0.22)"
-    real_bg = "rgba(16, 185, 129, 0.12)" if is_amoled else "#ECFDF5"
+    primary_btn_hover = "#E4E4E7" if is_amoled else "#27272A"
+    accent_bar = "#E4E4E7" if is_amoled else "#111318"
+    dropzone_border = "rgba(255, 255, 255, 0.24)" if is_amoled else "rgba(17, 19, 24, 0.22)"
+
+    real_bg = "rgba(16, 185, 129, 0.14)" if is_amoled else "#ECFDF5"
     real_fg = "#6EE7B7" if is_amoled else "#065F46"
-    fake_bg = "rgba(239, 68, 68, 0.14)" if is_amoled else "#FEF2F2"
+    fake_bg = "rgba(239, 68, 68, 0.15)" if is_amoled else "#FEF2F2"
     fake_fg = "#FCA5A5" if is_amoled else "#991B1B"
+    alert_bg = "#0E0E12" if is_amoled else "#FFFFFF"
+    table_head_bg = "#131318" if is_amoled else "#F4F5F7"
 
     return f"""
 <style>
@@ -53,15 +60,10 @@ footer {{
     visibility: hidden !important;
 }}
 
-html, body, [class*="css"] {{
+html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--ink-primary) !important;
     background-color: var(--bg-canvas) !important;
-}}
-
-.stApp, [data-testid="stAppViewContainer"] {{
-    background-color: var(--bg-canvas) !important;
-    color: var(--ink-primary) !important;
 }}
 
 .block-container,
@@ -82,8 +84,8 @@ h1, h2, h3, h4, .display-font {{
     color: var(--ink-primary) !important;
 }}
 
-p, span, label, [data-testid="stMarkdownContainer"] {{
-    color: var(--ink-primary);
+p, span, label, li, td, th, [data-testid="stMarkdownContainer"] {{
+    color: var(--ink-primary) !important;
 }}
 
 [data-testid="stCaptionContainer"] p {{
@@ -92,9 +94,11 @@ p, span, label, [data-testid="stMarkdownContainer"] {{
 
 code, .mono {{
     font-family: 'JetBrains Mono', monospace !important;
+    background-color: var(--bg-elevated) !important;
+    color: var(--ink-primary) !important;
 }}
 
-/* Make the 3D Hero iframe span full-bleed edge-to-edge with zero gap */
+/* Full-bleed 3D Hero iframe */
 iframe[title="streamlit_components_v1.html_v1"],
 .stHtml > iframe,
 [data-testid="stIFrame"] {{
@@ -136,7 +140,11 @@ iframe[title="streamlit_components_v1.html_v1"],
     background-color: {primary_btn_bg} !important;
     color: {primary_btn_fg} !important;
     border: 1px solid {primary_btn_bg} !important;
-    box-shadow: 0 4px 16px rgba(34, 211, 238, 0.15) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18) !important;
+}}
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span {{
+    color: {primary_btn_fg} !important;
 }}
 .stButton > button[kind="primary"]:hover {{
     background-color: {primary_btn_hover} !important;
@@ -149,28 +157,100 @@ iframe[title="streamlit_components_v1.html_v1"],
     color: var(--ink-primary) !important;
     border: 1px solid var(--border-hairline) !important;
 }}
+.stButton > button[kind="secondary"] p,
+.stDownloadButton > button p {{
+    color: var(--ink-primary) !important;
+}}
 .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover {{
     background-color: var(--bg-elevated) !important;
     border-color: var(--border-strong) !important;
     transform: translateY(-1px);
 }}
 
-/* Styled Dropzone, Expanders, Tabs & Metrics */
+/* File Uploader & Browse Button */
 [data-testid="stFileUploaderDropzone"] {{
     background-color: var(--bg-surface) !important;
     border: 1.5px dashed {dropzone_border} !important;
     border-radius: 16px !important;
     padding: 1.35rem !important;
+    color: var(--ink-primary) !important;
+}}
+[data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] span {{
+    color: var(--ink-secondary) !important;
+}}
+[data-testid="stFileUploaderDropzone"] button {{
+    background-color: var(--bg-elevated) !important;
+    color: var(--ink-primary) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 9999px !important;
 }}
 [data-testid="stFileUploaderDropzone"]:hover {{
     border-color: {primary_btn_bg} !important;
     background-color: var(--bg-elevated) !important;
 }}
+
+/* Audio Input & Player */
+[data-testid="stAudioInput"] {{
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 16px !important;
+    padding: 0.75rem !important;
+}}
+[data-testid="stAudioInput"] button {{
+    background-color: var(--bg-elevated) !important;
+    color: var(--ink-primary) !important;
+}}
+
+/* Tabs */
+[data-testid="stTabs"] [role="tablist"] {{
+    border-bottom: 1px solid var(--border-hairline) !important;
+    gap: 0.5rem;
+}}
+[data-testid="stTabs"] button[role="tab"] {{
+    color: var(--ink-secondary) !important;
+    background: transparent !important;
+    border: none !important;
+}}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+    color: var(--ink-primary) !important;
+    border-bottom: 2px solid {accent_bar} !important;
+}}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
+    background-color: {accent_bar} !important;
+}}
+
+/* Expanders */
 [data-testid="stExpander"] {{
     background-color: var(--bg-surface) !important;
     border: 1px solid var(--border-hairline) !important;
     border-radius: 14px !important;
 }}
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p {{
+    color: var(--ink-primary) !important;
+}}
+
+/* Alerts (st.info, st.error, st.warning) */
+[data-testid="stAlert"] {{
+    background-color: {alert_bg} !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 14px !important;
+    color: var(--ink-primary) !important;
+}}
+[data-testid="stAlert"] p {{
+    color: var(--ink-primary) !important;
+}}
+
+/* Progress Bar */
+[data-testid="stProgress"] > div > div > div {{
+    background-color: var(--bg-elevated) !important;
+}}
+[data-testid="stProgress"] > div > div > div > div {{
+    background-color: {accent_bar} !important;
+}}
+
+/* Metrics & Tables */
 [data-testid="stMetric"] {{
     background-color: var(--bg-surface) !important;
     border: 1px solid var(--border-hairline) !important;
@@ -183,9 +263,20 @@ iframe[title="streamlit_components_v1.html_v1"],
 [data-testid="stMetricLabel"] p {{
     color: var(--ink-secondary) !important;
 }}
-.stTable, table {{
+[data-testid="stTable"], .stTable, table {{
     background-color: var(--bg-surface) !important;
     color: var(--ink-primary) !important;
+    border-color: var(--border-hairline) !important;
+}}
+thead tr th {{
+    background-color: {table_head_bg} !important;
+    color: var(--ink-primary) !important;
+    border-bottom: 1px solid var(--border-hairline) !important;
+}}
+tbody tr td {{
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-secondary) !important;
+    border-bottom: 1px solid var(--border-hairline) !important;
 }}
 
 /* Brand Header */
@@ -448,9 +539,9 @@ def render_loading_screen(theme_mode: str = "light") -> None:
     """Theme-aware initialization screen shown once per session."""
     is_amoled = theme_mode == "amoled"
     bg = "#000000" if is_amoled else "#FFFFFF"
-    fg = "#F8FAFC" if is_amoled else "#111318"
-    sub = "#94A3B8" if is_amoled else "#525866"
-    spin_top = "#22D3EE" if is_amoled else "#111318"
+    fg = "#F5F5F7" if is_amoled else "#111318"
+    sub = "#A1A1AA" if is_amoled else "#525866"
+    spin_top = "#F5F5F7" if is_amoled else "#111318"
     border = "rgba(255,255,255,0.12)" if is_amoled else "rgba(17,19,24,0.08)"
     html = f"""
     <div style="
@@ -487,24 +578,28 @@ def render_loading_screen(theme_mode: str = "light") -> None:
 def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", theme_mode: str = "light") -> None:
     """
     Theme-aware full-bleed 3D Studio Headphones + Multi-Harmonic Wavelengths stage.
-    Supports both Conicorn Light Studio and True AMOLED Black (#000000).
+    Uses Monochrome Platinum/Titanium palette in both Conicorn Light & AMOLED Black.
     """
     is_amoled = theme_mode == "amoled"
     stage_bg = (
-        "radial-gradient(circle at 50% 42%, #0D111A 0%, #05070B 55%, #000000 100%)"
+        "radial-gradient(circle at 50% 42%, #111115 0%, #050507 55%, #000000 100%)"
         if is_amoled
         else "radial-gradient(circle at 50% 44%, #D8DAE0 0%, #C2C6CE 52%, #AEB3BD 100%)"
     )
     fade_end = "#000000" if is_amoled else "#F2F3F6"
     fade_start = "rgba(0, 0, 0, 0)" if is_amoled else "rgba(242, 243, 246, 0)"
-    hud_text = "#94A3B8" if is_amoled else "rgba(17, 19, 24, 0.78)"
-    mode_bar_bg = "rgba(10, 13, 20, 0.88)" if is_amoled else "rgba(255, 255, 255, 0.88)"
+    hud_text = "#A1A1AA" if is_amoled else "rgba(17, 19, 24, 0.78)"
+    mode_bar_bg = "rgba(12, 12, 16, 0.88)" if is_amoled else "rgba(255, 255, 255, 0.88)"
     mode_bar_border = "rgba(255, 255, 255, 0.16)" if is_amoled else "rgba(17, 19, 24, 0.12)"
-    mode_active_bg = "#22D3EE" if is_amoled else "#111318"
+    mode_active_bg = "#F5F5F7" if is_amoled else "#111318"
     mode_active_fg = "#000000" if is_amoled else "#FFFFFF"
-    mode_idle_fg = "#F8FAFC" if is_amoled else "#111318"
-    bar_idle_hex = "0x22d3ee" if is_amoled else "0x1e293b"
-    wave_hexes = "[0x22d3ee, 0x3b82f6, 0x818cf8, 0xa855f7, 0x38bdf8]" if is_amoled else "[0x0f172a, 0x2563eb, 0x0891b2, 0x475569, 0x6366f1]"
+    mode_idle_fg = "#F5F5F7" if is_amoled else "#111318"
+    bar_idle_hex = "0xe4e4e7" if is_amoled else "0x18181b"
+    wave_hexes = (
+        "[0xf5f5f7, 0xa1a1aa, 0xd4af37, 0x71717a, 0xe4e4e7]"
+        if is_amoled
+        else "[0x111318, 0x3f3f46, 0x71717a, 0x52525b, 0xa1a1aa]"
+    )
 
     html = f"""
     <!DOCTYPE html>
@@ -559,9 +654,9 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         gap: 6px;
         padding: 6px 14px;
         border-radius: 999px;
-        background: rgba(17, 19, 24, 0.6);
+        background: rgba(17, 19, 24, 0.62);
         border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #F8FAFC;
+        color: #F5F5F7;
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.09em;
@@ -576,7 +671,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         line-height: 1.05;
         letter-spacing: -0.035em;
         margin: 0 0 14px 0;
-        background: linear-gradient(95deg, #FFFFFF 0%, #E0E7FF 35%, #FEF3C7 65%, #BAE6FD 100%);
+        background: linear-gradient(95deg, #FFFFFF 0%, #E4E4E7 40%, #FDE68A 75%, #D4D4D8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.55));
@@ -584,7 +679,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
       .hero-sub {{
         font-size: 15.5px;
         line-height: 1.55;
-        color: rgba(255, 255, 255, 0.94);
+        color: rgba(245, 245, 247, 0.92);
         text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
         max-width: 540px;
         margin: 0 auto;
@@ -651,13 +746,13 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
             for (let x = 0; x < envSize; x++) {{
               const u = x / envSize, v = y / envSize;
               const softboxTop = Math.exp(-Math.pow((v - 0.82) * 4.5, 2)) * 245;
-              const rimLeft = Math.exp(-Math.pow((u - 0.18) * 5.0, 2)) * 180;
+              const rimLeft = Math.exp(-Math.pow((u - 0.18) * 5.0, 2)) * 175;
               const rimRight = Math.exp(-Math.pow((u - 0.84) * 5.0, 2)) * 165;
-              const base = 55 + softboxTop * 0.65;
+              const base = 58 + softboxTop * 0.65;
               const idx = (y * envSize + x) * 4;
-              envData[idx]     = Math.min(255, base + rimRight * 0.45);
-              envData[idx + 1] = Math.min(255, base + rimLeft * 0.35 + rimRight * 0.35);
-              envData[idx + 2] = Math.min(255, base + rimLeft * 0.6);
+              envData[idx]     = Math.min(255, base + rimRight * 0.55);
+              envData[idx + 1] = Math.min(255, base + rimLeft * 0.45 + rimRight * 0.45);
+              envData[idx + 2] = Math.min(255, base + rimLeft * 0.45);
               envData[idx + 3] = 255;
             }}
           }}
@@ -668,23 +763,23 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
           const envRT = pmrem.fromEquirectangular(envTex);
           scene.environment = envRT.texture;
 
-          scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-          const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+          scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
           keyLight.position.set(4.5, 6.5, 5.5);
           scene.add(keyLight);
-          const rimLightL = new THREE.DirectionalLight(0x22d3ee, {2.2 if is_amoled else 1.6});
+          const rimLightL = new THREE.DirectionalLight(0xf5f5f7, {2.0 if is_amoled else 1.5});
           rimLightL.position.set(-5.5, 2.0, 3.5);
           scene.add(rimLightL);
-          const rimLightR = new THREE.DirectionalLight(0xa855f7, {1.8 if is_amoled else 1.2});
+          const rimLightR = new THREE.DirectionalLight(0xfef3c7, {1.7 if is_amoled else 1.3});
           rimLightR.position.set(5.5, -2.5, 3.5);
           scene.add(rimLightR);
 
           const anodizedMat = new THREE.MeshPhysicalMaterial({{
             color: 0x16181f, metalness: 0.78, roughness: 0.24,
-            clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.4
+            clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.45
           }});
           const titaniumMat = new THREE.MeshStandardMaterial({{
-            color: 0xa1a8b8, metalness: 0.94, roughness: 0.18, envMapIntensity: 1.5
+            color: 0xb4b8c4, metalness: 0.94, roughness: 0.16, envMapIntensity: 1.55
           }});
           const leatherMat = new THREE.MeshStandardMaterial({{
             color: 0x1e2028, metalness: 0.08, roughness: 0.72, envMapIntensity: 0.8
