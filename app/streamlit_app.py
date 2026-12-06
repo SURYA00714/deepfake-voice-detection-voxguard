@@ -811,7 +811,7 @@ def main() -> None:
             get_model_bundle(DEFAULT_MODEL)
         except Exception:
             pass
-        time.sleep(0.75)
+        time.sleep(0.15)
         st.session_state["booted"] = True
         boot_slot.empty()
 

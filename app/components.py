@@ -64,6 +64,23 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--ink-primary) !important;
     background-color: var(--bg-canvas) !important;
+    overflow-x: hidden !important;
+}}
+
+/* Mobile-friendly horizontal flex wrapping for compact pill rows */
+@media (max-width: 768px) {{
+    [data-testid="stHorizontalBlock"] {{
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+    }}
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+        min-width: calc(33% - 0.45rem) !important;
+        flex: 1 1 auto !important;
+    }}
+    .stButton > button, .stDownloadButton > button {{
+        padding: 0 0.75rem !important;
+        font-size: 0.8rem !important;
+    }}
 }}
 
 .block-container,
@@ -279,6 +296,8 @@ div.stAlert > div {{
     background-color: var(--bg-surface) !important;
     color: var(--ink-primary) !important;
     border-color: var(--border-hairline) !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
 }}
 thead tr th {{
     background-color: {table_head_bg} !important;
@@ -705,7 +724,16 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
       }}
       @media (max-width: 600px) {{
         .stage-3d {{ height: 430px; }}
-        .stage-hud {{ font-size: 10px; }}
+        .stage-hud {{
+          font-size: 10px;
+          flex-direction: column;
+          gap: 8px;
+          bottom: 12px;
+          left: 12px;
+          right: 12px;
+        }}
+        .hero-title {{ font-size: 2rem; }}
+        .hero-sub {{ font-size: 13.5px; }}
       }}
     </style>
     </head>
@@ -744,14 +772,15 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
 
           const w = stage.clientWidth || 1280;
           const h = stage.clientHeight || 600;
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          const isMobile = w < 640;
+          renderer.setPixelRatio(isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.setSize(w, h, false);
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = {1.35 if is_amoled else 1.2};
 
           scene = new THREE.Scene();
           camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
-          camera.position.set(0, 0.15, 6.4);
+          camera.position.set(0, 0.15, isMobile ? 7.5 : 6.4);
 
           const envSize = 64;
           const envData = new Uint8Array(envSize * envSize * 4);
@@ -866,10 +895,10 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
             hpGroup.add(cupAsm);
           }});
 
-          hpGroup.scale.set(1.24, 1.24, 1.24);
+          hpGroup.scale.set(isMobile ? 0.96 : 1.24, isMobile ? 0.96 : 1.24, isMobile ? 0.96 : 1.24);
           scene.add(hpGroup);
 
-          const barCount = 72;
+          const barCount = isMobile ? 42 : 72;
           const barGeo = new THREE.BoxGeometry(0.055, 1.0, 0.055);
           const barMat = new THREE.MeshStandardMaterial({{
             color: {bar_idle_hex}, metalness: 0.72, roughness: 0.22,
@@ -881,7 +910,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
           disposables.push(barGeo, barMat);
 
           const waveLines = [];
-          const wavePts = 160;
+          const wavePts = isMobile ? 96 : 160;
           const waveColors = {wave_hexes};
           [0, 1, 2, 3, 4].forEach((wi) => {{
             const wGeo = new THREE.BufferGeometry();
