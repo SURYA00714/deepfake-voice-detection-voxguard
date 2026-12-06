@@ -121,3 +121,25 @@ python src/predict.py --audio path/to/clip.wav --model models/best_model.pt
   - Start Command: `streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`
   - Add your domain under **Settings → Custom Domains** (`CNAME` → `<service>.onrender.com`) for free Let's Encrypt HTTPS.
 - **Zero-Config Streamlit Subdomain (`*.streamlit.app`)**: **Streamlit Community Cloud** (`https://share.streamlit.io`) → Main file: `app/streamlit_app.py` (auto-installs `packages.txt` and `requirements.txt` on every `git push`).
+
+---
+
+## Hardware & Software Requirements
+
+| Layer | Minimum | Recommended |
+|---|---|---|
+| **CPU** | 2-core x86_64 / ARM64 | 4+ core CPU (AVX2 / NEON) |
+| **RAM** | 1.5 GB | 4 GB+ |
+| **Storage** | 500 MB free | 2 GB+ |
+| **Runtime & Stack** | Python 3.10–3.13, PyTorch (CPU), `librosa`, `soundfile`, `ffmpeg`, `libsndfile1`, Streamlit 1.40+, SQLite3, `pytest` | Same |
+
+---
+
+## Input & Output Design + Reports
+
+- **Inputs**: `WAV`, `FLAC`, `MP3`, `OGG`, `M4A`, `AAC` (`<= 15 MB`, `0.1s–120s`, binary magic-byte verified) → normalized `(N_windows, 1, 128, 251)` float32 Log-Mel tensor batch.
+- **Outputs**: `REAL` / `FAKE` verdict pill, calibrated `P(FAKE)` / `P(REAL)`, peak synthetic window timestamp, Waveform + Log-Mel + Segment Timeline charts, JSON/CSV exports, and session SQLite audit log.
+- **Reports**:
+  - Full 10-Page Technical Report & Study Guide: [`reports/VoxGuard_Study_Guide.pdf`](reports/VoxGuard_Study_Guide.pdf)
+  - Held-Out Evaluation Report: [`reports/performance_report.md`](reports/performance_report.md)
+  - Machine-Readable Metrics: [`reports/metrics.json`](reports/metrics.json)

@@ -54,3 +54,5 @@ Rows = true class, columns = predicted class.
 ---
 
 Label convention: **0 = Genuine (Human)**, **1 = Deepfake (AI-Generated)**. The detection score is the model's deepfake probability; EER is computed with *deepfake* as the positive class.
+
+- **Full 10-Page Project Report & Study Guide:** [`VoxGuard_Study_Guide.pdf`](VoxGuard_Study_Guide.pdf)
