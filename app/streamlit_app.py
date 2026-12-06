@@ -122,7 +122,7 @@ def _toggle_theme() -> None:
     st.rerun()
 
 
-def _render_navbar(pages_map: Dict[str, st.Page], nav_items: list[tuple[str, str]]) -> None:
+def _render_navbar(pages_map: Dict[str, st.Page], nav_groups: list[tuple[str, list[tuple[str, str]]]]) -> None:
     theme_mode = st.session_state.get("theme", "light")
     theme_label = "☀️ Studio" if theme_mode == "amoled" else "🌙 AMOLED"
 
@@ -139,16 +139,19 @@ def _render_navbar(pages_map: Dict[str, st.Page], nav_items: list[tuple[str, str
             """,
             unsafe_allow_html=True,
         )
-        if st.button(theme_label, key="theme_toggle_btn", type="secondary"):
-            _toggle_theme()
-
-    with st.container(key="vg_menubar", horizontal=True, wrap=False, gap="small"):
-        for slug, label in nav_items:
-            st.page_link(
-                pages_map[slug],
-                label=label,
-                query_params={"theme": theme_mode},
-            )
+        with st.container(key="vg_top_actions", horizontal=True, wrap=False, gap="small"):
+            with st.popover("☰ Menu", type="secondary"):
+                for group_title, items in nav_groups:
+                    st.caption(group_title)
+                    for slug, label in items:
+                        st.page_link(
+                            pages_map[slug],
+                            label=label,
+                            query_params={"theme": theme_mode},
+                            use_container_width=True,
+                        )
+            if st.button(theme_label, key="theme_toggle_btn", type="secondary"):
+                _toggle_theme()
 
 
 def _render_submenu(pages_map: Dict[str, st.Page], suite_items: list[tuple[str, str]], theme_mode: str) -> None:
@@ -767,7 +770,7 @@ def main() -> None:
 
     def _pg_lab() -> None:
         _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
-        render_lab_page(theme_mode, _chart_palette, _plot_spectrogram)
+        render_lab_page(theme_mode, _chart_palette, _plot_logmel)
 
     def _pg_compare() -> None:
         _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
@@ -805,20 +808,15 @@ def main() -> None:
         "guide": st.Page(_pg_guide, title="Guide", url_path="guide"),
     }
 
-    nav_items = [
-        ("home", "Home"),
-        ("studio", "Studio"),
-        ("lab", "Acoustic Lab"),
-        ("compare", "Compare"),
-        ("history", "History"),
-        ("model", "Model"),
-        ("benchmarks", "Benchmarks"),
-        ("security", "Security"),
-        ("guide", "Guide"),
+    nav_groups = [
+        ("OVERVIEW", [("home", "Home")]),
+        ("FORENSICS SUITE", FORENSICS_SUITE),
+        ("MODEL & EVALUATION", MODEL_SUITE),
+        ("TRUST & OPERATIONS", OPS_SUITE),
     ]
 
     current_page = st.navigation(list(pages_map.values()), position="hidden")
-    _render_navbar(pages_map, nav_items)
+    _render_navbar(pages_map, nav_groups)
     current_page.run()
 
 

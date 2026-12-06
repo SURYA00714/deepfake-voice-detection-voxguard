@@ -20,6 +20,8 @@ from app.audio_utils import (
     temporary_audio_file,
     validate_upload_bytes,
 )
+from src.config import AudioConfig, FeatureConfig
+from src.features import fix_length, waveform_to_logmel
 from src.predict import predict_waveform_segments
 
 ACCEPTED_EXTS = sorted(ext.lstrip(".") for ext in ALLOWED_EXTENSIONS)
@@ -83,7 +85,7 @@ def _plot_band_chart(profile: Dict[str, float], theme_mode: str, palette_fn: Cal
 def render_lab_page(
     theme_mode: str,
     palette_fn: Callable[[str], Dict[str, str]],
-    plot_spec_fn: Callable,
+    plot_logmel_fn: Callable,
 ) -> None:
     st.markdown(
         """
@@ -126,7 +128,11 @@ def render_lab_page(
 
     st.caption(f"Analyzed `{safe_name}` at `{sr} Hz` mono ({meta['n_samples']:,} samples).")
     st.pyplot(_plot_band_chart(profile, theme_mode, palette_fn), use_container_width=True)
-    st.pyplot(plot_spec_fn(y, sr, theme_mode), use_container_width=True)
+
+    audio_cfg = AudioConfig(sample_rate=sr)
+    feat_cfg = FeatureConfig()
+    feat = waveform_to_logmel(fix_length(y, audio_cfg.num_samples), audio_cfg, feat_cfg)
+    st.pyplot(plot_logmel_fn(feat, sr, feat_cfg.hop_length, theme_mode), use_container_width=True)
 
 
 def render_compare_page(bundle, theme_mode: str) -> None:

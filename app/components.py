@@ -6,7 +6,6 @@ Streamlit widget styling parity across all pages.
 from __future__ import annotations
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 
 def _build_css(theme_mode: str) -> str:
@@ -69,8 +68,45 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
 
 /* Top Brand + Theme bar and unified single-row Menu Bar */
 .st-key-vg_topbar {{
-    padding: 0.15rem 0 0.35rem 0;
+    padding: 0.15rem 0 0.45rem 0;
     align-items: center !important;
+}}
+.st-key-vg_top_actions {{
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+}}
+[data-testid="stPopoverBody"] {{
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 16px !important;
+    padding: 0.85rem !important;
+    min-width: 240px !important;
+}}
+[data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"] {{
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 0.48rem 0.8rem !important;
+    border-radius: 10px !important;
+    font-size: 0.88rem !important;
+    font-weight: 500 !important;
+    color: var(--ink-primary) !important;
+    text-decoration: none !important;
+    transition: background-color 0.14s ease !important;
+}}
+[data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"]:hover {{
+    background-color: var(--bg-elevated) !important;
+}}
+[data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"][aria-current="page"] {{
+    background-color: {primary_btn_bg} !important;
+    color: {primary_btn_fg} !important;
+    font-weight: 600 !important;
+}}
+[data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"][aria-current="page"] p,
+[data-testid="stPopoverBody"] [data-testid="stPageLink-NavLink"][aria-current="page"] span {{
+    color: {primary_btn_fg} !important;
 }}
 .st-key-vg_menubar {{
     background-color: var(--bg-surface) !important;
@@ -716,21 +752,14 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
     )
 
     html = f"""
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-    <meta charset="utf-8" />
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
-      html, body {{
-        margin: 0; padding: 0; width: 100%; height: 100%;
-        overflow: hidden; background: transparent;
-        font-family: 'Inter', system-ui, sans-serif;
-      }}
       .stage-3d {{
         position: relative;
-        width: 100%;
-        height: 600px;
+        width: 100vw;
+        max-width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        height: 580px;
         border-radius: 0;
         overflow: hidden;
         background: {stage_bg};
@@ -738,6 +767,10 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        font-family: 'Inter', system-ui, sans-serif;
+      }}
+      @media (max-width: 768px) {{
+        .stage-3d {{ height: 470px; }}
       }}
       .stage-fade-bottom {{
         position: absolute;
@@ -818,8 +851,6 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         .hero-sub {{ font-size: 13.5px; }}
       }}
     </style>
-    </head>
-    <body>
       <div class="stage-3d" id="stage-3d">
         <canvas id="gl-canvas"></canvas>
         <div class="hero-overlay">
@@ -840,12 +871,13 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         <div class="stage-fade-bottom"></div>
       </div>
 
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
       <script>
         (function () {{
+          function bootStage() {{
           const stage = document.getElementById('stage-3d');
           const canvas = document.getElementById('gl-canvas');
-          if (!window.THREE || !canvas) return;
+          if (!window.THREE || !canvas || canvas.dataset.vgInit === '1') return;
+          canvas.dataset.vgInit = '1';
 
           let renderer, scene, camera, animId = null, isVisible = true;
           try {{
@@ -1101,9 +1133,17 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
             pmrem.dispose();
             renderer.dispose();
           }});
+          }}
+          if (window.THREE) {{
+            bootStage();
+          }} else {{
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+            s.async = true;
+            s.onload = bootStage;
+            document.head.appendChild(s);
+          }}
         }})();
       </script>
-    </body>
-    </html>
     """
-    components.html(html, height=600)
+    st.html(html, unsafe_allow_javascript=True)
