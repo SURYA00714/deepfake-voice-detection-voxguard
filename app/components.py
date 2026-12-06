@@ -59,17 +59,26 @@ html, body, [class*="css"] {
     padding-bottom: 4rem !important;
 }
 
-/* Make the 3D Hero iframe span full-bleed edge-to-edge & fit cleanly in first viewport */
+/* Make the 3D Hero iframe span full-bleed edge-to-edge with zero vertical gap */
 iframe[title="streamlit_components_v1.html_v1"],
 .stHtml > iframe,
 [data-testid="stIFrame"] {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: calc(100vh - 78px) !important;
-    min-height: 580px !important;
+    height: 620px !important;
+    min-height: 520px !important;
     margin-left: calc(-50vw + 50%) !important;
     margin-top: -0.65rem !important;
+    margin-bottom: -1.25rem !important;
     display: block !important;
+}
+@media (max-width: 600px) {
+    iframe[title="streamlit_components_v1.html_v1"],
+    .stHtml > iframe,
+    [data-testid="stIFrame"] {
+        height: 430px !important;
+        min-height: 400px !important;
+    }
 }
 
 /* Styled Dropzone & File Uploader */
@@ -214,7 +223,7 @@ code, .mono {
 .statement-wrap {
     text-align: center;
     max-width: 780px;
-    margin: 2.5rem auto 2rem auto;
+    margin: 1.35rem auto 1.6rem auto;
     padding: 0 1rem;
 }
 .statement-pill {
@@ -272,7 +281,7 @@ code, .mono {
 }
 
 .section-header {
-    margin: 2.25rem 0 1rem 0;
+    margin: 1.65rem 0 0.85rem 0;
 }
 .section-kicker {
     font-family: 'JetBrains Mono', monospace;
@@ -462,8 +471,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
       .stage-3d {{
         position: relative;
         width: 100%;
-        height: 100vh;
-        min-height: 660px;
+        height: 620px;
         border-radius: 0;
         overflow: hidden;
         background: radial-gradient(circle at 50% 44%, #D8DAE0 0%, #C2C6CE 52%, #AEB3BD 100%);
@@ -559,8 +567,12 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
             We analyze speech waveforms and 128-bin Log-Mel spectrograms to distinguish genuine human voice from AI synthesis.
           </p>
         </div>
-        <div class="stage-hud">
-          <span class="hud-tag">● 3D STUDIO HEADPHONES · LIVE WAVELENGTH</span>
+        <div class="stage-hud" style="pointer-events:auto;">
+          <div style="display:inline-flex; gap:6px; background:rgba(255,255,255,0.88); border:1px solid rgba(17,19,24,0.12); padding:4px; border-radius:999px;">
+            <button class="mode-btn active" data-mode="idle" style="border:none; background:#111318; color:#FFF; font-family:monospace; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; cursor:pointer;">Ambient</button>
+            <button class="mode-btn" data-mode="real" style="border:none; background:transparent; color:#111318; font-family:monospace; font-size:10.5px; font-weight:600; padding:4px 10px; border-radius:999px; cursor:pointer;">Human Voice</button>
+            <button class="mode-btn" data-mode="fake" style="border:none; background:transparent; color:#111318; font-family:monospace; font-size:10.5px; font-weight:600; padding:4px 10px; border-radius:999px; cursor:pointer;">AI Synthesis</button>
+          </div>
           <span>{acc_str} ACCURACY · {eer_str} EER · 16 KHZ</span>
         </div>
         <div class="stage-fade-bottom"></div>
@@ -777,7 +789,24 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
             disposables.push(wGeo, wMat);
           }});
 
-          let tx = 0, ty = 0;
+          let tx = 0, ty = 0, activeMode = 'idle';
+          const modeCfg = {{
+            idle: {{ speed: 2.8, amp: 0.95, barMul: 1.75, barColor: 0x1e293b }},
+            real: {{ speed: 2.1, amp: 1.15, barMul: 2.05, barColor: 0x059669 }},
+            fake: {{ speed: 5.2, amp: 0.72, barMul: 1.35, barColor: 0xdc2626 }}
+          }};
+          document.querySelectorAll('.mode-btn').forEach((btn) => {{
+            btn.addEventListener('click', () => {{
+              document.querySelectorAll('.mode-btn').forEach((b) => {{
+                b.style.background = 'transparent';
+                b.style.color = '#111318';
+              }});
+              btn.style.background = '#111318';
+              btn.style.color = '#FFFFFF';
+              activeMode = btn.dataset.mode;
+              barMat.color.setHex(modeCfg[activeMode].barColor);
+            }});
+          }});
           stage.addEventListener('pointermove', (e) => {{
             const r = stage.getBoundingClientRect();
             tx = ((e.clientX - r.left) / r.width - 0.5) * 0.68;
@@ -788,6 +817,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           const clock = new THREE.Clock();
 
           function renderFrame(t) {{
+            const cfg = modeCfg[activeMode];
             hpGroup.rotation.y = Math.sin(t * 0.42) * 0.28 + tx;
             hpGroup.rotation.x = Math.cos(t * 0.34) * 0.08 + ty;
             hpGroup.position.y = Math.sin(t * 1.05) * 0.06;
@@ -797,9 +827,9 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
               for (let i = 0; i < wavePts; i++) {{
                 const x = pos.array[i * 3];
                 const env = Math.exp(-Math.abs(x) * 0.14);
-                const carrier = Math.sin(x * (1.6 + idx * 0.55) - t * (2.8 + idx * 0.65));
+                const carrier = Math.sin(x * (1.6 + idx * 0.55) - t * (cfg.speed + idx * 0.65));
                 const mod = Math.cos(x * 0.65 + t * 1.4);
-                pos.array[i * 3 + 1] = -0.18 + carrier * mod * (0.95 * env + 0.12);
+                pos.array[i * 3 + 1] = -0.18 + carrier * mod * (cfg.amp * env + 0.12);
               }}
               pos.needsUpdate = true;
             }});
@@ -807,7 +837,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
             for (let b = 0; b < barCount; b++) {{
               const x = ((b / (barCount - 1)) - 0.5) * 12.2;
               const env = Math.exp(-Math.abs(x) * 0.13);
-              const s = 0.18 + Math.abs(Math.sin(t * 3.8 + b * 0.34) * Math.cos(t * 1.6 - b * 0.22)) * (1.75 * env + 0.22);
+              const s = 0.18 + Math.abs(Math.sin(t * (cfg.speed + 1.0) + b * 0.34) * Math.cos(t * 1.6 - b * 0.22)) * (cfg.barMul * env + 0.22);
               dummy.position.set(x, -1.78 + s * 0.32, -0.95);
               dummy.scale.set(1, s, 1);
               dummy.updateMatrix();
@@ -865,4 +895,4 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
     </body>
     </html>
     """
-    components.html(html, height=720)
+    components.html(html, height=620)
