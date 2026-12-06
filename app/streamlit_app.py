@@ -726,12 +726,11 @@ def _render_security_section() -> None:
     )
 
 
-def _render_single_page_flow(bundle, db_path: Path, theme_mode: str) -> None:
+def _render_home_page(theme_mode: str) -> None:
     metrics = load_eval_metrics()
     acc_str = f"{metrics['accuracy']*100:.2f}%" if metrics else "92.27%"
     eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
     samples_str = f"{metrics['n_samples']:,}" if metrics else "4,634"
-    unlocked = st.session_state.get("unlocked_stage", 1)
 
     render_conicorn_3d_stage(acc_str=acc_str, eer_str=eer_str, theme_mode=theme_mode)
 
@@ -740,27 +739,9 @@ def _render_single_page_flow(bundle, db_path: Path, theme_mode: str) -> None:
         if st.button("Start Forensic Scan →", key="hero_unlock_studio", type="primary", use_container_width=True):
             _navigate("Detection Studio", min_stage=2)
     with c2:
-        if st.button("Unlock Technical Specs →", key="hero_unlock_all", type="secondary", use_container_width=True):
+        if st.button("Model Architecture →", key="hero_unlock_all", type="secondary", use_container_width=True):
             _navigate("Architecture", min_stage=5)
 
-    # Progressive Stage Stepper
-    stages = [
-        (1, "01 · 3D Overview"),
-        (2, "02 · Detection Studio"),
-        (3, "03 · Results & Plots"),
-        (4, "04 · Session History"),
-        (5, "05 · Architecture & Security"),
-    ]
-    chips_html = "".join(
-        f'<span class="stage-chip {"unlocked" if unlocked >= num else ""}">{"✓ " if unlocked >= num else "🔒 "}{lbl}</span>'
-        for num, lbl in stages
-    )
-    st.markdown(
-        f'<div class="stage-banner"><span class="ed-kicker" style="margin:0;">Progressive Workflow</span><div style="display:flex;gap:6px;flex-wrap:wrap;">{chips_html}</div></div>',
-        unsafe_allow_html=True,
-    )
-
-    # Always show concise Statement + Benchmark Telemetry on Stage 01
     st.markdown(
         f"""
         <div class="statement-wrap">
@@ -784,26 +765,37 @@ def _render_single_page_flow(bundle, db_path: Path, theme_mode: str) -> None:
                 <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
             </div>
         </div>
+
+        <div class="section-header">
+            <div class="section-kicker">01 · Workflow</div>
+            <h2 class="section-title">Three-Stage Forensic Pipeline</h2>
+        </div>
+        <div class="grid-3">
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">01 · Ingestion</div>
+                    <div class="ed-title">Magic-Byte Validation</div>
+                    <div class="ed-body">Verifies container headers (WAV, FLAC, MP3, OGG, M4A, AAC), rejects silent or corrupt streams, and deletes temp files immediately.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">02 · Spectroscopy</div>
+                    <div class="ed-title">Log-Mel Feature Map</div>
+                    <div class="ed-body">Resamples to 16 kHz mono and extracts instance-normalized 128-bin Log-Mel spectrograms across overlapping 4.0s sliding windows.</div>
+                </div>
+            </div>
+            <div class="ed-card">
+                <div>
+                    <div class="ed-kicker">03 · Inference</div>
+                    <div class="ed-title">SpecNetCNN Scoring</div>
+                    <div class="ed-body">4-block 2D CNN evaluates every window in a single CPU batch, surfacing peak synthetic timestamps and REAL vs. FAKE probabilities.</div>
+                </div>
+            </div>
+        </div>
         """,
         unsafe_allow_html=True,
     )
-
-    if unlocked >= 2:
-        _render_detection_section(bundle, db_path, theme_mode)
-    else:
-        st.info("Stage 02 (Detection Studio) is locked. Click **Start Forensic Scan →** above to unlock audio upload & microphone analysis.")
-
-    if unlocked >= 4:
-        _render_history_section(db_path)
-        if unlocked < 5:
-            _, u_col, _ = st.columns([1.5, 2.0, 1.5])
-            if u_col.button("Unlock Stage 05: Architecture & Security →", key="unlock_stage_5", type="secondary", use_container_width=True):
-                st.session_state["unlocked_stage"] = 5
-                st.rerun()
-
-    if unlocked >= 5:
-        _render_architecture_section()
-        _render_security_section()
 
 
 def main() -> None:
@@ -839,7 +831,7 @@ def main() -> None:
 
     page = st.session_state.get("page", "Home")
     if page == "Home":
-        _render_single_page_flow(bundle, db_path, theme_mode)
+        _render_home_page(theme_mode)
     elif page == "Detection Studio":
         _render_detection_section(bundle, db_path, theme_mode)
     elif page == "Analysis History":
@@ -849,7 +841,7 @@ def main() -> None:
     elif page == "Security":
         _render_security_section()
     else:
-        _render_single_page_flow(bundle, db_path, theme_mode)
+        _render_home_page(theme_mode)
 
 
 if __name__ == "__main__":

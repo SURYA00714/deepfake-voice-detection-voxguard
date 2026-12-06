@@ -170,3 +170,13 @@ def test_sqlite_history_crud(tmp_path):
 
     clear_entries(db_path)
     assert list_entries(db_path) == []
+
+
+def test_theme_css_builds_cleanly():
+    from app.components import _build_css
+
+    light_css = _build_css("light")
+    amoled_css = _build_css("amoled")
+    assert "#F2F3F6" in light_css
+    assert "#000000" in amoled_css
+    assert "[data-testid=\"stAlertContainer\"]" in amoled_css

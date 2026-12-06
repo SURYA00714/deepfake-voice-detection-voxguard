@@ -237,22 +237,22 @@ iframe[title="streamlit_components_v1.html_v1"],
 [data-testid="stAlert"],
 [data-testid="stAlert"] > div,
 [data-testid="stAlertContainer"],
-div.stAlert > div {
+div.stAlert > div {{
     background-color: {alert_bg} !important;
     border: 1px solid var(--border-hairline) !important;
     border-radius: 14px !important;
     color: var(--ink-primary) !important;
-}
+}}
 [data-testid="stAlert"] p,
 [data-testid="stAlert"] span,
 [data-testid="stAlertContainer"] p,
-[data-testid="stAlertContainer"] span {
+[data-testid="stAlertContainer"] span {{
     color: var(--ink-primary) !important;
-}
-[data-testid="stAlert"] svg {
+}}
+[data-testid="stAlert"] svg {{
     fill: var(--ink-secondary) !important;
     color: var(--ink-secondary) !important;
-}
+}}
 
 /* Progress Bar */
 [data-testid="stProgress"] > div > div > div {{
