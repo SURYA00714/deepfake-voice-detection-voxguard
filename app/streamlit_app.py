@@ -48,6 +48,12 @@ from app.history import (  # noqa: E402
     get_summary_stats,
     list_entries,
 )
+from app.pages_extra import (  # noqa: E402
+    render_benchmarks_page,
+    render_compare_page,
+    render_guide_page,
+    render_lab_page,
+)
 from src.predict import load_bundle, predict_waveform_segments  # noqa: E402
 
 DEFAULT_MODEL = str(ROOT / "models" / "best_model.pt")
@@ -55,15 +61,9 @@ METRICS_PATH = ROOT / "reports" / "metrics.json"
 FIGURES_DIR = ROOT / "reports" / "figures"
 ACCEPTED_EXTS = sorted(ext.lstrip(".") for ext in ALLOWED_EXTENSIONS)
 
-PAGES = ["Home", "Detection Studio", "Analysis History", "Architecture", "Security"]
-PAGE_SLUGS = {
-    "home": "Home",
-    "studio": "Detection Studio",
-    "history": "Analysis History",
-    "architecture": "Architecture",
-    "security": "Security",
-}
-SLUG_BY_PAGE = {v: k for k, v in PAGE_SLUGS.items()}
+FORENSICS_SUITE = [("studio", "Detection Studio"), ("lab", "Acoustic Lab"), ("compare", "Compare Clips")]
+MODEL_SUITE = [("model", "Architecture"), ("benchmarks", "Benchmarks")]
+OPS_SUITE = [("history", "Analysis History"), ("security", "Security"), ("guide", "Field Guide")]
 
 DISCLAIMER_TEXT = (
     "The result is an AI-generated prediction and should not be treated as definitive "
@@ -103,8 +103,6 @@ def _init_session() -> Path:
         st.session_state["session_id"] = uuid.uuid4().hex
     if "last_analysis" not in st.session_state:
         st.session_state["last_analysis"] = None
-    if "unlocked_stage" not in st.session_state:
-        st.session_state["unlocked_stage"] = 1
 
     qp_theme = st.query_params.get("theme")
     if isinstance(qp_theme, list):
@@ -114,35 +112,7 @@ def _init_session() -> Path:
     elif "theme" not in st.session_state:
         st.session_state["theme"] = "light"
 
-    qp_page = st.query_params.get("page")
-    if isinstance(qp_page, list):
-        qp_page = qp_page[0] if qp_page else None
-    if qp_page and qp_page.lower() in PAGE_SLUGS:
-        target = PAGE_SLUGS[qp_page.lower()]
-        st.session_state["page"] = target
-        stage_map = {
-            "Home": 1,
-            "Detection Studio": 2,
-            "Analysis History": 4,
-            "Architecture": 5,
-            "Security": 5,
-        }
-        st.session_state["unlocked_stage"] = max(
-            st.session_state["unlocked_stage"], stage_map.get(target, 1)
-        )
-    elif "page" not in st.session_state:
-        st.session_state["page"] = "Home"
-
-    if "booted" not in st.session_state:
-        st.session_state["booted"] = False
     return get_session_db_path(st.session_state["session_id"])
-
-
-def _navigate(page: str, min_stage: int = 1) -> None:
-    st.session_state["page"] = page
-    st.session_state["unlocked_stage"] = max(st.session_state.get("unlocked_stage", 1), min_stage)
-    st.query_params["page"] = SLUG_BY_PAGE.get(page, "home")
-    st.rerun()
 
 
 def _toggle_theme() -> None:
@@ -152,14 +122,11 @@ def _toggle_theme() -> None:
     st.rerun()
 
 
-def _render_navbar() -> None:
-    current = st.session_state.get("page", "Home")
+def _render_navbar(pages_map: Dict[str, st.Page], nav_items: list[tuple[str, str]]) -> None:
     theme_mode = st.session_state.get("theme", "light")
     theme_label = "☀️ Studio" if theme_mode == "amoled" else "🌙 AMOLED"
 
-    # Row 1: Brand (left) + Theme Toggle (right) — stays single-line on mobile & desktop
-    col_brand, col_theme = st.columns([3.2, 1.2])
-    with col_brand:
+    with st.container(key="vg_topbar", horizontal=True, wrap=False, horizontal_alignment="distribute"):
         st.markdown(
             """
             <div class="nav-brand">
@@ -172,25 +139,26 @@ def _render_navbar() -> None:
             """,
             unsafe_allow_html=True,
         )
-    with col_theme:
-        if st.button(theme_label, key="theme_toggle_btn", type="secondary", use_container_width=True):
+        if st.button(theme_label, key="theme_toggle_btn", type="secondary"):
             _toggle_theme()
 
-    # Row 2: Clean 5-pill navigation bar (zero truncation on 360px mobile)
-    nav_items = [
-        ("Home", "Home", 1),
-        ("Detection Studio", "Studio", 2),
-        ("Analysis History", "History", 4),
-        ("Architecture", "Model", 5),
-        ("Security", "Security", 5),
-    ]
-    nav_cols = st.columns(len(nav_items))
-    for idx, (page_name, label, min_stage) in enumerate(nav_items):
-        btn_type = "primary" if current == page_name else "secondary"
-        if nav_cols[idx].button(label, key=f"nav_{page_name}", type=btn_type, use_container_width=True):
-            _navigate(page_name, min_stage=min_stage)
+    with st.container(key="vg_menubar", horizontal=True, wrap=False, gap="small"):
+        for slug, label in nav_items:
+            st.page_link(
+                pages_map[slug],
+                label=label,
+                query_params={"theme": theme_mode},
+            )
 
-    st.markdown("<div style='height:0.15rem'></div>", unsafe_allow_html=True)
+
+def _render_submenu(pages_map: Dict[str, st.Page], suite_items: list[tuple[str, str]], theme_mode: str) -> None:
+    with st.container(key="vg_submenu", horizontal=True, wrap=False, gap="small"):
+        for slug, label in suite_items:
+            st.page_link(
+                pages_map[slug],
+                label=label,
+                query_params={"theme": theme_mode},
+            )
 
 
 def _chart_palette(theme_mode: str) -> Dict[str, str]:
@@ -727,7 +695,7 @@ def _render_security_section() -> None:
     )
 
 
-def _render_home_page(theme_mode: str) -> None:
+def _render_home_page(theme_mode: str, pages_map: Dict[str, st.Page]) -> None:
     metrics = load_eval_metrics()
     acc_str = f"{metrics['accuracy']*100:.2f}%" if metrics else "92.27%"
     eer_str = f"{metrics['eer']*100:.2f}%" if metrics else "5.53%"
@@ -738,10 +706,10 @@ def _render_home_page(theme_mode: str) -> None:
     _, c1, c2, _ = st.columns([1.4, 1.6, 1.6, 1.4])
     with c1:
         if st.button("Start Forensic Scan →", key="hero_unlock_studio", type="primary", use_container_width=True):
-            _navigate("Detection Studio", min_stage=2)
+            st.switch_page(pages_map["studio"], query_params={"theme": theme_mode})
     with c2:
-        if st.button("Model Architecture →", key="hero_unlock_all", type="secondary", use_container_width=True):
-            _navigate("Architecture", min_stage=5)
+        if st.button("Open Acoustic Lab →", key="hero_unlock_lab", type="secondary", use_container_width=True):
+            st.switch_page(pages_map["lab"], query_params={"theme": theme_mode})
 
     st.markdown(
         f"""
@@ -766,34 +734,6 @@ def _render_home_page(theme_mode: str) -> None:
                 <div class="ed-body" style="margin-top:0.3rem;">Tested with 16 kHz 128-bin Log-Mel Spectrograms</div>
             </div>
         </div>
-
-        <div class="section-header">
-            <div class="section-kicker">01 · Workflow</div>
-            <h2 class="section-title">Three-Stage Forensic Pipeline</h2>
-        </div>
-        <div class="grid-3">
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">01 · Ingestion</div>
-                    <div class="ed-title">Magic-Byte Validation</div>
-                    <div class="ed-body">Verifies container headers (WAV, FLAC, MP3, OGG, M4A, AAC), rejects silent or corrupt streams, and deletes temp files immediately.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">02 · Spectroscopy</div>
-                    <div class="ed-title">Log-Mel Feature Map</div>
-                    <div class="ed-body">Resamples to 16 kHz mono and extracts instance-normalized 128-bin Log-Mel spectrograms across overlapping 4.0s sliding windows.</div>
-                </div>
-            </div>
-            <div class="ed-card">
-                <div>
-                    <div class="ed-kicker">03 · Inference</div>
-                    <div class="ed-title">SpecNetCNN Scoring</div>
-                    <div class="ed-body">4-block 2D CNN evaluates every window in a single CPU batch, surfacing peak synthetic timestamps and REAL vs. FAKE probabilities.</div>
-                </div>
-            </div>
-        </div>
         """,
         unsafe_allow_html=True,
     )
@@ -803,8 +743,6 @@ def main() -> None:
     db_path = _init_session()
     theme_mode = st.session_state.get("theme", "light")
     inject_global_styles(theme_mode)
-
-    _render_navbar()
 
     try:
         bundle = get_model_bundle(DEFAULT_MODEL)
@@ -818,19 +756,70 @@ def main() -> None:
         st.error(f"Failed to load detection model: {exc}")
         st.stop()
 
-    page = st.session_state.get("page", "Home")
-    if page == "Home":
-        _render_home_page(theme_mode)
-    elif page == "Detection Studio":
+    pages_map: Dict[str, st.Page] = {}
+
+    def _pg_home() -> None:
+        _render_home_page(theme_mode, pages_map)
+
+    def _pg_studio() -> None:
+        _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
         _render_detection_section(bundle, db_path, theme_mode)
-    elif page == "Analysis History":
+
+    def _pg_lab() -> None:
+        _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
+        render_lab_page(theme_mode, _chart_palette, _plot_spectrogram)
+
+    def _pg_compare() -> None:
+        _render_submenu(pages_map, FORENSICS_SUITE, theme_mode)
+        render_compare_page(bundle, theme_mode)
+
+    def _pg_history() -> None:
+        _render_submenu(pages_map, OPS_SUITE, theme_mode)
         _render_history_section(db_path)
-    elif page == "Architecture":
+
+    def _pg_model() -> None:
+        _render_submenu(pages_map, MODEL_SUITE, theme_mode)
         _render_architecture_section()
-    elif page == "Security":
+
+    def _pg_benchmarks() -> None:
+        _render_submenu(pages_map, MODEL_SUITE, theme_mode)
+        render_benchmarks_page(load_eval_metrics(), FIGURES_DIR)
+
+    def _pg_security() -> None:
+        _render_submenu(pages_map, OPS_SUITE, theme_mode)
         _render_security_section()
-    else:
-        _render_home_page(theme_mode)
+
+    def _pg_guide() -> None:
+        _render_submenu(pages_map, OPS_SUITE, theme_mode)
+        render_guide_page()
+
+    pages_map = {
+        "home": st.Page(_pg_home, title="Home", url_path="home", default=True),
+        "studio": st.Page(_pg_studio, title="Studio", url_path="studio"),
+        "lab": st.Page(_pg_lab, title="Acoustic Lab", url_path="lab"),
+        "compare": st.Page(_pg_compare, title="Compare", url_path="compare"),
+        "history": st.Page(_pg_history, title="History", url_path="history"),
+        "model": st.Page(_pg_model, title="Model", url_path="model"),
+        "benchmarks": st.Page(_pg_benchmarks, title="Benchmarks", url_path="benchmarks"),
+        "security": st.Page(_pg_security, title="Security", url_path="security"),
+        "guide": st.Page(_pg_guide, title="Guide", url_path="guide"),
+    }
+
+    nav_items = [
+        ("home", "Home"),
+        ("studio", "Studio"),
+        ("lab", "Acoustic Lab"),
+        ("compare", "Compare"),
+        ("history", "History"),
+        ("model", "Model"),
+        ("benchmarks", "Benchmarks"),
+        ("security", "Security"),
+        ("guide", "Guide"),
+    ]
+
+    current_page = st.navigation(list(pages_map.values()), position="hidden")
+    _render_navbar(pages_map, nav_items)
+    current_page.run()
 
 
 if __name__ == "__main__":

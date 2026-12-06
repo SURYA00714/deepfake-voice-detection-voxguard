@@ -67,28 +67,96 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
     overflow-x: hidden !important;
 }}
 
-/* Mobile-friendly horizontal flex wrapping for compact pill rows */
+/* Top Brand + Theme bar and unified single-row Menu Bar */
+.st-key-vg_topbar {{
+    padding: 0.15rem 0 0.35rem 0;
+    align-items: center !important;
+}}
+.st-key-vg_menubar {{
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 14px !important;
+    padding: 0.3rem 0.4rem !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin-bottom: 0.55rem !important;
+}}
+.st-key-vg_menubar::-webkit-scrollbar,
+.st-key-vg_submenu::-webkit-scrollbar {{
+    display: none !important;
+}}
+.st-key-vg_submenu {{
+    background-color: var(--bg-elevated) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 12px !important;
+    padding: 0.25rem 0.35rem !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin: 0.35rem 0 1rem 0 !important;
+}}
+.st-key-vg_menubar [data-testid="stPageLink"],
+.st-key-vg_submenu [data-testid="stPageLink"] {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+}}
+.st-key-vg_menubar [data-testid="stPageLink-NavLink"],
+.st-key-vg_submenu [data-testid="stPageLink-NavLink"] {{
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    border-radius: 9999px !important;
+    padding: 0.42rem 0.9rem !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    color: var(--ink-secondary) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    text-decoration: none !important;
+    min-height: 36px !important;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
+}}
+.st-key-vg_menubar [data-testid="stPageLink-NavLink"]:hover,
+.st-key-vg_submenu [data-testid="stPageLink-NavLink"]:hover {{
+    color: var(--ink-primary) !important;
+    background-color: var(--bg-elevated) !important;
+    border-color: var(--border-hairline) !important;
+}}
+.st-key-vg_menubar [data-testid="stPageLink-NavLink"][aria-current="page"],
+.st-key-vg_submenu [data-testid="stPageLink-NavLink"][aria-current="page"] {{
+    background-color: {primary_btn_bg} !important;
+    color: {primary_btn_fg} !important;
+    border-color: {primary_btn_bg} !important;
+    font-weight: 600 !important;
+}}
+.st-key-vg_menubar [data-testid="stPageLink-NavLink"][aria-current="page"] p,
+.st-key-vg_menubar [data-testid="stPageLink-NavLink"][aria-current="page"] span,
+.st-key-vg_submenu [data-testid="stPageLink-NavLink"][aria-current="page"] p,
+.st-key-vg_submenu [data-testid="stPageLink-NavLink"][aria-current="page"] span {{
+    color: {primary_btn_fg} !important;
+}}
+
+/* Mobile responsive refinements */
 @media (max-width: 768px) {{
     [data-testid="stHorizontalBlock"] {{
         flex-wrap: wrap !important;
-        gap: 0.4rem !important;
+        gap: 0.45rem !important;
     }}
-    /* Keep Top Brand + Theme Toggle row on a single horizontal line */
-    .stMainBlockContainer [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-of-type {{
-        flex-wrap: nowrap !important;
-        justify-content: space-between !important;
-    }}
-    .stMainBlockContainer [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:first-of-type > [data-testid="stColumn"] {{
-        min-width: 0 !important;
-        flex: 0 1 auto !important;
-    }}
-    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-        min-width: calc(33.33% - 0.4rem) !important;
-        flex: 1 1 auto !important;
+    .st-key-vg_menubar [data-testid="stPageLink-NavLink"],
+    .st-key-vg_submenu [data-testid="stPageLink-NavLink"] {{
+        padding: 0.36rem 0.78rem !important;
+        font-size: 0.8rem !important;
+        min-height: 34px !important;
     }}
     .stButton > button, .stDownloadButton > button {{
-        padding: 0 0.65rem !important;
-        font-size: 0.8rem !important;
+        padding: 0 0.75rem !important;
+        font-size: 0.82rem !important;
         min-height: 40px !important;
         height: 40px !important;
     }}
