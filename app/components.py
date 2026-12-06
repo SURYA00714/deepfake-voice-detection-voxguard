@@ -57,13 +57,16 @@ html, body, [class*="css"] {
     padding-bottom: 4.5rem;
 }
 
-/* Make the 3D Hero iframe span full-bleed edge-to-edge (no boxed container) */
+/* Make the 3D Hero iframe span full-bleed edge-to-edge & fill the first viewport */
 iframe[title="streamlit_components_v1.html_v1"],
 .stHtml > iframe,
 [data-testid="stIFrame"] {
     width: 100vw !important;
     max-width: 100vw !important;
+    height: 82vh !important;
+    min-height: 660px !important;
     margin-left: calc(-50vw + 50%) !important;
+    margin-top: -0.85rem !important;
     display: block !important;
 }
 
@@ -444,10 +447,11 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
       .stage-3d {{
         position: relative;
         width: 100%;
-        height: 620px;
+        height: 100vh;
+        min-height: 660px;
         border-radius: 0;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 42%, #D8DAE0 0%, #C2C6CE 52%, #AEB3BD 100%);
+        background: radial-gradient(circle at 50% 44%, #D8DAE0 0%, #C2C6CE 52%, #AEB3BD 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -716,7 +720,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
             hpGroup.add(cupAsm);
           }});
 
-          hpGroup.scale.set(1.14, 1.14, 1.14);
+          hpGroup.scale.set(1.26, 1.26, 1.26);
           scene.add(hpGroup);
 
           // 3. InstancedMesh Frequency Spectrum Bars (Single GPU Draw Call)
@@ -824,7 +828,8 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
           }});
 
           function onResize() {{
-            const nw = stage.clientWidth || 1280, nh = stage.clientHeight || 620;
+            const nw = stage.clientWidth || window.innerWidth || 1280;
+            const nh = stage.clientHeight || window.innerHeight || 720;
             camera.aspect = nw / nh;
             camera.updateProjectionMatrix();
             renderer.setSize(nw, nh, false);
@@ -843,4 +848,4 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%") ->
     </body>
     </html>
     """
-    components.html(html, height=620)
+    components.html(html, height=720)
