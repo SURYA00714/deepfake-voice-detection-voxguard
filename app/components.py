@@ -210,12 +210,22 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
 @media (max-width: 768px) {{
     [data-testid="stHorizontalBlock"] {{
         flex-wrap: wrap !important;
-        gap: 0.45rem !important;
+        gap: 0.55rem !important;
+    }}
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        width: 100% !important;
     }}
     .st-key-vg_topbar,
-    .st-key-vg_left_group {{
+    .st-key-vg_left_group,
+    .st-key-vg_top_actions,
+    .st-key-vg_submenu {{
         flex-wrap: nowrap !important;
-        gap: 0.45rem !important;
+        gap: 0.4rem !important;
+    }}
+    .st-key-vg_topbar {{
+        justify-content: space-between !important;
     }}
     .nav-sub {{
         display: none !important;
@@ -246,10 +256,16 @@ html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
         min-height: 34px !important;
     }}
     .stButton > button, .stDownloadButton > button {{
-        padding: 0 0.75rem !important;
-        font-size: 0.8rem !important;
-        min-height: 38px !important;
-        height: 38px !important;
+        padding: 0 0.85rem !important;
+        font-size: 0.82rem !important;
+        min-height: 40px !important;
+        height: 40px !important;
+    }}
+    .block-container,
+    [data-testid="stAppViewBlockContainer"],
+    [data-testid="stMainBlockContainer"] {{
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
     }}
 }}
 
@@ -287,26 +303,10 @@ code, .mono {{
     color: var(--ink-primary) !important;
 }}
 
-/* Full-bleed 3D Hero iframe */
-iframe[title="streamlit_components_v1.html_v1"],
-.stHtml > iframe,
-[data-testid="stIFrame"] {{
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 600px !important;
-    min-height: 500px !important;
-    margin-left: calc(-50vw + 50%) !important;
-    margin-top: -0.55rem !important;
-    margin-bottom: -1.15rem !important;
-    display: block !important;
-}}
-@media (max-width: 600px) {{
-    iframe[title="streamlit_components_v1.html_v1"],
-    .stHtml > iframe,
-    [data-testid="stIFrame"] {{
-        height: 430px !important;
-        min-height: 390px !important;
-    }}
+/* Full-bleed inline 3D Hero stage container */
+[data-testid="stHtml"] {{
+    overflow: visible !important;
+    width: 100% !important;
 }}
 
 /* Unified Pill Button System (44px touch targets, zero line wrapping) */
@@ -812,9 +812,9 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         position: relative;
         width: 100vw;
         max-width: 100vw;
-        margin-left: calc(50% - 50vw);
-        margin-right: calc(50% - 50vw);
-        height: 580px;
+        left: 50%;
+        margin-left: -50vw;
+        height: 560px;
         border-radius: 0;
         overflow: hidden;
         background: {stage_bg};
@@ -825,7 +825,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         font-family: 'Inter', system-ui, sans-serif;
       }}
       @media (max-width: 768px) {{
-        .stage-3d {{ height: 470px; }}
+        .stage-3d {{ height: 440px; }}
       }}
       .stage-fade-bottom {{
         position: absolute;
@@ -893,7 +893,8 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
         font-weight: 600;
       }}
       @media (max-width: 600px) {{
-        .stage-3d {{ height: 430px; }}
+        .stage-3d {{ height: 440px; }}
+        .hero-overlay {{ padding: 0 18px 66px 18px; }}
         .stage-hud {{
           font-size: 10px;
           flex-direction: column;
@@ -902,7 +903,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
           left: 12px;
           right: 12px;
         }}
-        .hero-title {{ font-size: 2rem; }}
+        .hero-title {{ font-size: 1.95rem; }}
         .hero-sub {{ font-size: 13.5px; }}
       }}
     </style>
@@ -928,20 +929,75 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
 
       <script>
         (function () {{
+          function run2DFallback(stage, canvas) {{
+            if (!canvas || canvas.dataset.vg2d === '1') return;
+            canvas.dataset.vg2d = '1';
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            let activeMode = 'idle';
+            const cfg2d = {{
+              idle: {{ speed: 2.2, color: '{mode_idle_fg}' }},
+              real: {{ speed: 1.8, color: '#10b981' }},
+              fake: {{ speed: 4.5, color: '#ef4444' }}
+            }};
+            stage.querySelectorAll('.mode-btn').forEach((btn) => {{
+              btn.addEventListener('click', () => {{
+                stage.querySelectorAll('.mode-btn').forEach((b) => {{
+                  b.style.background = 'transparent';
+                  b.style.color = '{mode_idle_fg}';
+                }});
+                btn.style.background = '{mode_active_bg}';
+                btn.style.color = '{mode_active_fg}';
+                activeMode = btn.dataset.mode || 'idle';
+              }});
+            }});
+            function resize2d() {{
+              canvas.width = stage.clientWidth || window.innerWidth || 360;
+              canvas.height = stage.clientHeight || 440;
+            }}
+            resize2d();
+            window.addEventListener('resize', resize2d);
+            const t0 = performance.now();
+            function draw2d(now) {{
+              if (!stage.isConnected) return;
+              const t = (now - t0) * 0.001;
+              const w = canvas.width, h = canvas.height;
+              const c = cfg2d[activeMode];
+              ctx.clearRect(0, 0, w, h);
+              for (let l = 0; l < 4; l++) {{
+                ctx.beginPath();
+                ctx.strokeStyle = c.color;
+                ctx.globalAlpha = 0.48 - l * 0.1;
+                ctx.lineWidth = 1.6;
+                for (let x = 0; x <= w; x += 6) {{
+                  const nx = (x / w - 0.5) * 8;
+                  const env = Math.exp(-Math.abs(nx) * 0.25);
+                  const y = h * 0.56 + Math.sin(nx * (1.8 + l * 0.5) - t * (c.speed + l * 0.6)) * (36 * env + 8);
+                  if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }}
+                ctx.stroke();
+              }}
+              ctx.globalAlpha = 1;
+              requestAnimationFrame(draw2d);
+            }}
+            requestAnimationFrame(draw2d);
+          }}
+
           function bootStage() {{
           const stage = document.getElementById('stage-3d');
           const canvas = document.getElementById('gl-canvas');
-          if (!window.THREE || !canvas || canvas.dataset.vgInit === '1') return;
+          if (!stage || !canvas || canvas.dataset.vgInit === '1') return;
+          if (!window.THREE) {{ run2DFallback(stage, canvas); return; }}
           canvas.dataset.vgInit = '1';
 
-          let renderer, scene, camera, animId = null, isVisible = true;
+          let renderer, scene, camera, animId = null;
           try {{
             renderer = new THREE.WebGLRenderer({{ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }});
-          }} catch (e) {{ return; }}
+          }} catch (e) {{ run2DFallback(stage, canvas); return; }}
 
-          const w = stage.clientWidth || 1280;
-          const h = stage.clientHeight || 600;
-          const isMobile = w < 640;
+          const w = stage.clientWidth || window.innerWidth || 360;
+          const h = stage.clientHeight || 440;
+          const isMobile = (window.innerWidth || w) < 640;
           renderer.setPixelRatio(isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.setSize(w, h, false);
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -949,30 +1005,33 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
 
           scene = new THREE.Scene();
           camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
-          camera.position.set(0, 0.15, isMobile ? 7.5 : 6.4);
+          camera.position.set(0, 0.15, isMobile ? 7.8 : 6.4);
 
-          const envSize = 64;
-          const envData = new Uint8Array(envSize * envSize * 4);
-          for (let y = 0; y < envSize; y++) {{
-            for (let x = 0; x < envSize; x++) {{
-              const u = x / envSize, v = y / envSize;
-              const softboxTop = Math.exp(-Math.pow((v - 0.82) * 4.5, 2)) * 245;
-              const rimLeft = Math.exp(-Math.pow((u - 0.18) * 5.0, 2)) * 175;
-              const rimRight = Math.exp(-Math.pow((u - 0.84) * 5.0, 2)) * 165;
-              const base = 58 + softboxTop * 0.65;
-              const idx = (y * envSize + x) * 4;
-              envData[idx]     = Math.min(255, base + rimRight * 0.55);
-              envData[idx + 1] = Math.min(255, base + rimLeft * 0.45 + rimRight * 0.45);
-              envData[idx + 2] = Math.min(255, base + rimLeft * 0.45);
-              envData[idx + 3] = 255;
+          let pmrem = null;
+          try {{
+            const envSize = 64;
+            const envData = new Uint8Array(envSize * envSize * 4);
+            for (let y = 0; y < envSize; y++) {{
+              for (let x = 0; x < envSize; x++) {{
+                const u = x / envSize, v = y / envSize;
+                const softboxTop = Math.exp(-Math.pow((v - 0.82) * 4.5, 2)) * 245;
+                const rimLeft = Math.exp(-Math.pow((u - 0.18) * 5.0, 2)) * 175;
+                const rimRight = Math.exp(-Math.pow((u - 0.84) * 5.0, 2)) * 165;
+                const base = 58 + softboxTop * 0.65;
+                const idx = (y * envSize + x) * 4;
+                envData[idx]     = Math.min(255, base + rimRight * 0.55);
+                envData[idx + 1] = Math.min(255, base + rimLeft * 0.45 + rimRight * 0.45);
+                envData[idx + 2] = Math.min(255, base + rimLeft * 0.45);
+                envData[idx + 3] = 255;
+              }}
             }}
-          }}
-          const envTex = new THREE.DataTexture(envData, envSize, envSize, THREE.RGBAFormat);
-          envTex.mapping = THREE.EquirectangularReflectionMapping;
-          envTex.needsUpdate = true;
-          const pmrem = new THREE.PMREMGenerator(renderer);
-          const envRT = pmrem.fromEquirectangular(envTex);
-          scene.environment = envRT.texture;
+            const envTex = new THREE.DataTexture(envData, envSize, envSize, THREE.RGBAFormat);
+            envTex.mapping = THREE.EquirectangularReflectionMapping;
+            envTex.needsUpdate = true;
+            pmrem = new THREE.PMREMGenerator(renderer);
+            const envRT = pmrem.fromEquirectangular(envTex);
+            scene.environment = envRT.texture;
+          }} catch (_) {{}}
 
           scene.add(new THREE.AmbientLight(0xffffff, 0.5));
           const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
@@ -1116,11 +1175,16 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
               barMat.color.setHex(modeCfg[activeMode].barColor);
             }});
           }});
-          stage.addEventListener('pointermove', (e) => {{
+          function updateTilt(clientX, clientY) {{
             const r = stage.getBoundingClientRect();
-            tx = ((e.clientX - r.left) / r.width - 0.5) * 0.68;
-            ty = ((e.clientY - r.top) / r.height - 0.5) * 0.42;
-          }});
+            if (!r.width || !r.height) return;
+            tx = ((clientX - r.left) / r.width - 0.5) * 0.68;
+            ty = ((clientY - r.top) / r.height - 0.5) * 0.42;
+          }}
+          stage.addEventListener('pointermove', (e) => updateTilt(e.clientX, e.clientY));
+          stage.addEventListener('touchmove', (e) => {{
+            if (e.touches && e.touches[0]) updateTilt(e.touches[0].clientX, e.touches[0].clientY);
+          }}, {{ passive: true }});
 
           const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const clock = new THREE.Clock();
@@ -1157,35 +1221,32 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
           }}
 
           function animate() {{
-            if (!isVisible || document.hidden) {{ animId = null; return; }}
+            if (!stage.isConnected || document.hidden) {{ animId = null; return; }}
             animId = requestAnimationFrame(animate);
             renderFrame(clock.getElapsedTime());
           }}
           if (reducedMotion) renderFrame(0.4); else animate();
 
-          const visObs = new IntersectionObserver((entries) => {{
-            isVisible = entries[0].isIntersecting;
-            if (isVisible && !animId && !reducedMotion) animate();
-          }}, {{ threshold: 0.05 }});
-          visObs.observe(stage);
-
           document.addEventListener('visibilitychange', () => {{
-            if (!document.hidden && isVisible && !animId && !reducedMotion) animate();
+            if (!document.hidden && stage.isConnected && !animId && !reducedMotion) animate();
           }});
 
           function onResize() {{
-            const nw = stage.clientWidth || 1280, nh = stage.clientHeight || 600;
+            const nw = stage.clientWidth || window.innerWidth || 360;
+            const nh = stage.clientHeight || 440;
             camera.aspect = nw / nh;
             camera.updateProjectionMatrix();
             renderer.setSize(nw, nh, false);
           }}
+          if (window.ResizeObserver) {{
+            new ResizeObserver(onResize).observe(stage);
+          }}
           window.addEventListener('resize', onResize);
           window.addEventListener('beforeunload', () => {{
             if (animId) cancelAnimationFrame(animId);
-            visObs.disconnect();
             window.removeEventListener('resize', onResize);
             disposables.forEach((d) => d && d.dispose && d.dispose());
-            pmrem.dispose();
+            if (pmrem) pmrem.dispose();
             renderer.dispose();
           }});
           }}
@@ -1196,6 +1257,11 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
             s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
             s.async = true;
             s.onload = bootStage;
+            s.onerror = function () {{
+              const stg = document.getElementById('stage-3d');
+              const cvs = document.getElementById('gl-canvas');
+              run2DFallback(stg, cvs);
+            }};
             document.head.appendChild(s);
           }}
         }})();
