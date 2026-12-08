@@ -180,3 +180,31 @@ def test_theme_css_builds_cleanly():
     assert "#F2F3F6" in light_css
     assert "#000000" in amoled_css
     assert "[data-testid=\"stAlertContainer\"]" in amoled_css
+
+
+def test_study_guide_pdf_bytes_valid():
+    from app.study_pages import build_study_guide_pdf_bytes
+
+    pdf_bytes = build_study_guide_pdf_bytes()
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert len(pdf_bytes) > 50_000
+
+
+def test_acoustic_lab_synthesizer_and_inference():
+    import torch
+    from app.pages_extra import _synthesize_test_wave, _waveform_to_wav_bytes
+    from src.predict import load_bundle, predict_waveform_segments
+
+    y = _synthesize_test_wave("Harmonic Formant Sweep", 4.0, sr=16000)
+    wav_bytes = _waveform_to_wav_bytes(y, 16000)
+    safe_name, suffix = validate_upload_bytes(wav_bytes, "lab_synth.wav")
+    assert suffix == ".wav"
+
+    with temporary_audio_file(wav_bytes, suffix) as tmp_path:
+        meta, y_dec, sr_dec = inspect_audio_file(tmp_path, safe_name, len(wav_bytes))
+    assert meta.duration_sec == pytest.approx(4.0, abs=0.05)
+
+    bundle = load_bundle(str(ROOT / "models" / "best_model.pt"), device=torch.device("cpu"))
+    res = predict_waveform_segments(bundle, y_dec, sr_dec)
+    assert res["label_name"] in ("Genuine", "Deepfake")
+    assert res["segment_count"] >= 1

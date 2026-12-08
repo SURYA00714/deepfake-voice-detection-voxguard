@@ -11,6 +11,7 @@ from typing import List, Tuple
 import streamlit as st
 
 
+@st.cache_data(show_spinner=False)
 def build_study_guide_pdf_bytes() -> bytes:
     """Generate a comprehensive 10-page A4 Project Report & Study Guide PDF."""
     import matplotlib
