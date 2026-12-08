@@ -1007,7 +1007,7 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
           camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
           camera.position.set(0, 0.15, isMobile ? 7.8 : 6.4);
 
-          let pmrem = null;
+          let pmrem = null, envTex = null, envRT = null;
           try {{
             const envSize = 64;
             const envData = new Uint8Array(envSize * envSize * 4);
@@ -1025,11 +1025,11 @@ def render_conicorn_3d_stage(acc_str: str = "92.27%", eer_str: str = "5.53%", th
                 envData[idx + 3] = 255;
               }}
             }}
-            const envTex = new THREE.DataTexture(envData, envSize, envSize, THREE.RGBAFormat);
+            envTex = new THREE.DataTexture(envData, envSize, envSize, THREE.RGBAFormat);
             envTex.mapping = THREE.EquirectangularReflectionMapping;
             envTex.needsUpdate = true;
             pmrem = new THREE.PMREMGenerator(renderer);
-            const envRT = pmrem.fromEquirectangular(envTex);
+            envRT = pmrem.fromEquirectangular(envTex);
             scene.environment = envRT.texture;
           }} catch (_) {{}}
 
