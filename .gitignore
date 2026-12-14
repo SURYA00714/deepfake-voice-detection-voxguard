@@ -2,6 +2,7 @@
 data/
 audio/
 *.wav
+!samples/ai_voices/*.wav
 *.flac
 *.mp3
 *.ogg

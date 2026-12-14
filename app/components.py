@@ -410,13 +410,90 @@ code, .mono {{
 }}
 
 /* Expanders */
-[data-testid="stExpander"] {{
+[data-testid="stExpander"],
+[data-testid="stExpander"] details,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary:hover,
+[data-testid="stExpander"] summary:focus,
+[data-testid="stExpanderDetails"] {{
     background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+    border-color: var(--border-hairline) !important;
+}}
+[data-testid="stExpander"] {{
     border: 1px solid var(--border-hairline) !important;
     border-radius: 14px !important;
+    overflow: hidden !important;
 }}
-[data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary p {{
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary svg {{
+    color: var(--ink-primary) !important;
+    fill: var(--ink-primary) !important;
+}}
+
+/* Selectbox, Inputs, Dropdown Menus, Radio & Code Blocks */
+[data-baseweb="select"] > div,
+[data-baseweb="input"],
+[data-baseweb="base-input"],
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input {{
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+    border-color: var(--border-strong) !important;
+    border-radius: 12px !important;
+}}
+[data-baseweb="select"] span,
+[data-baseweb="select"] div,
+[data-baseweb="select"] svg {{
+    color: var(--ink-primary) !important;
+    fill: var(--ink-primary) !important;
+}}
+[data-baseweb="popover"],
+[data-baseweb="menu"],
+ul[role="listbox"] {{
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 12px !important;
+}}
+li[role="option"],
+[data-baseweb="menu"] li {{
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+}}
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"],
+[data-baseweb="menu"] li:hover {{
+    background-color: var(--bg-elevated) !important;
+    color: var(--ink-primary) !important;
+}}
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] p,
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] p,
+[data-testid="stSelectbox"] label p,
+[data-testid="stTextInput"] label p,
+[data-testid="stSlider"] label p {{
+    color: var(--ink-primary) !important;
+}}
+[data-testid="stFileUploaderFile"],
+[data-testid="stFileUploaderFileName"],
+[data-testid="stFileUploaderDeleteBtn"] {{
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+}}
+[data-testid="stCode"],
+[data-testid="stCodeBlock"],
+[data-testid="stCodeBlock"] pre,
+pre {{
+    background-color: var(--bg-elevated) !important;
+    color: var(--ink-primary) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 12px !important;
+}}
+[data-testid="stHeader"],
+[data-testid="stToolbar"] {{
+    background-color: var(--bg-canvas) !important;
     color: var(--ink-primary) !important;
 }}
 
