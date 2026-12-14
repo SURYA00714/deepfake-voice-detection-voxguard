@@ -410,19 +410,35 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
     )
     active_threshold = 0.2093 if "0.2093" in thresh_mode else 0.50
 
-    input_tab_upload, input_tab_mic, input_tab_samples = st.tabs(
-        ["📁 Upload Audio File", "🎙️ Record Microphone", "🤖 10 Sample AI Voices"]
+    input_source = st.radio(
+        "Input Source",
+        ["📁 Upload Audio File", "🎙️ Record Microphone", "🤖 10 Sample AI Voices"],
+        horizontal=True,
+        key="studio_input_source",
     )
-    with input_tab_upload:
+
+    raw_bytes = None
+    raw_name = None
+
+    if input_source == "📁 Upload Audio File":
         uploaded = st.file_uploader(
             f"Upload Audio Recording (Max {max_mb} MB · Max {int(MAX_DURATION_SEC)}s · {', '.join(e.upper() for e in ACCEPTED_EXTS)})",
             type=ACCEPTED_EXTS,
+            key="studio_file_uploader",
             help="Uploaded audio is processed in a private temporary file and deleted immediately after analysis.",
         )
-    with input_tab_mic:
-        mic_audio = st.audio_input("Record a voice sample directly from your device microphone")
-    with input_tab_samples:
-        selected_sample = None
+        if uploaded is not None:
+            raw_bytes = bytes(uploaded.getbuffer())
+            raw_name = getattr(uploaded, "name", None) or "upload.wav"
+    elif input_source == "🎙️ Record Microphone":
+        mic_audio = st.audio_input(
+            "Record a voice sample directly from your device microphone",
+            key="studio_mic_input",
+        )
+        if mic_audio is not None:
+            raw_bytes = bytes(mic_audio.getbuffer())
+            raw_name = getattr(mic_audio, "name", None) or "mic_recording.wav"
+    else:
         if sample_files:
             chosen_name = st.selectbox(
                 "Pick one of 10 verified AI-synthesized voice clips",
@@ -431,19 +447,12 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
             )
             if chosen_name != "— Select a sample AI voice —":
                 selected_sample = sample_dir / chosen_name
+                raw_bytes = selected_sample.read_bytes()
+                raw_name = selected_sample.name
         else:
             st.caption("No sample clips found in `samples/ai_voices/`.")
 
-    if uploaded is not None:
-        raw_bytes = bytes(uploaded.getbuffer())
-        raw_name = getattr(uploaded, "name", None) or "upload.wav"
-    elif mic_audio is not None:
-        raw_bytes = bytes(mic_audio.getbuffer())
-        raw_name = getattr(mic_audio, "name", None) or "mic_recording.wav"
-    elif selected_sample is not None:
-        raw_bytes = selected_sample.read_bytes()
-        raw_name = selected_sample.name
-    else:
+    if raw_bytes is None:
         st.info("Select an audio file, record your mic, or pick one of the **10 Sample AI Voices** above to unlock Stage 03 Results.")
         with st.expander("What each verdict means"):
             st.markdown(
