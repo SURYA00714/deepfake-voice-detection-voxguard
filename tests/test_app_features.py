@@ -224,3 +224,14 @@ def test_ten_sample_ai_voices_predict_deepfake():
         y, sr = librosa.load(str(wav), sr=None, mono=True)
         res = predict_waveform_segments(bundle, y, orig_sr=sr)
         assert res["label_name"] == "Deepfake", f"{wav.name} predicted {res['label_name']} ({res['p_deepfake']:.4f})"
+
+
+def test_mpeg_format_validation():
+    # Valid MPEG audio sync & MPEG container pack headers pass
+    clean, ext = validate_upload_bytes(b"ID3" + b"\x00" * 32, "clip.mpeg")
+    assert ext == ".mpeg"
+    clean2, ext2 = validate_upload_bytes(b"\x00\x00\x01\xba" + b"\x00" * 32, "stream.mpeg")
+    assert ext2 == ".mpeg"
+    # Spoofed .mpeg rejected
+    with pytest.raises(AudioValidationError):
+        validate_upload_bytes(b"<html>not mpeg</html>", "bad.mpeg")

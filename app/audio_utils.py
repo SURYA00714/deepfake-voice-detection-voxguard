@@ -19,7 +19,7 @@ import numpy as np
 MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB
 MIN_DURATION_SEC = 0.1
 MAX_DURATION_SEC = 120.0
-ALLOWED_EXTENSIONS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aac"}
+ALLOWED_EXTENSIONS = {".wav", ".flac", ".mp3", ".mpeg", ".ogg", ".m4a", ".aac"}
 
 
 class AudioValidationError(ValueError):
@@ -52,9 +52,13 @@ def _check_magic_bytes(header: bytes, ext: str) -> bool:
         return header[:4] == b"fLaC"
     if ext == ".ogg":
         return header[:4] == b"OggS"
-    if ext == ".mp3":
-        # ID3 tag or MPEG frame sync (0xFF 0xE0..0xFF)
-        return header[:3] == b"ID3" or (header[0] == 0xFF and (header[1] & 0xE0) == 0xE0)
+    if ext in (".mp3", ".mpeg"):
+        # ID3 tag, MPEG audio frame sync (0xFF 0xE0+), or MPEG container pack header
+        return (
+            header[:3] == b"ID3"
+            or (header[0] == 0xFF and (header[1] & 0xE0) == 0xE0)
+            or header[:4] in (b"\x00\x00\x01\xba", b"\x00\x00\x01\xb3")
+        )
     if ext == ".m4a":
         return header[4:8] == b"ftyp"
     if ext == ".aac":
@@ -127,7 +131,29 @@ def inspect_audio_file(path: str, filename: str, size_bytes: int) -> Tuple[Audio
     try:
         y, loaded_sr = librosa.load(path, sr=None, mono=True)
     except Exception as exc:
-        raise AudioValidationError(f"Could not decode audio stream: {exc}") from exc
+        import subprocess
+
+        fd_wav, tmp_wav = tempfile.mkstemp(suffix=".wav", prefix="dfvd_ff_")
+        os.close(fd_wav)
+        try:
+            proc = subprocess.run(
+                ["ffmpeg", "-y", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", tmp_wav],
+                capture_output=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise AudioValidationError(f"Could not decode audio stream: {exc}") from exc
+            y, loaded_sr = sf.read(tmp_wav, dtype="float32")
+        except AudioValidationError:
+            raise
+        except Exception as ff_exc:
+            raise AudioValidationError(f"Could not decode audio stream: {ff_exc}") from ff_exc
+        finally:
+            if os.path.exists(tmp_wav):
+                try:
+                    os.unlink(tmp_wav)
+                except OSError:
+                    pass
 
     y = np.asarray(y, dtype=np.float32)
     if y.size == 0:

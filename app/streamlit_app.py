@@ -379,7 +379,7 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
         <div class="grid-4" style="margin-bottom:1.1rem;">
             <div class="ed-card">
                 <div class="ed-kicker">Containers</div>
-                <div class="ed-body">WAV · FLAC · MP3 · OGG · M4A · AAC</div>
+                <div class="ed-body">WAV · FLAC · MP3 · MPEG · OGG · M4A · AAC</div>
             </div>
             <div class="ed-card">
                 <div class="ed-kicker">Bounds</div>
@@ -773,6 +773,7 @@ def _render_security_section() -> None:
             {"Format": "WAV", "Magic Header": "RIFF....WAVE", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
             {"Format": "FLAC", "Magic Header": "fLaC", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
             {"Format": "MP3", "Magic Header": "ID3 / 0xFF 0xE0+", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
+            {"Format": "MPEG", "Magic Header": "ID3 / 0xFF 0xE0+ / 0x000001BA", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
             {"Format": "OGG", "Magic Header": "OggS", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
             {"Format": "M4A", "Magic Header": "....ftyp", "Max Size": "15 MB", "Duration": "0.1s – 120s"},
             {"Format": "AAC", "Magic Header": "0xFFF ADTS / ftyp", "Max Size": "15 MB", "Duration": "0.1s – 120s"},

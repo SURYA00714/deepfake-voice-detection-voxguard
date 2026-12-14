@@ -141,7 +141,7 @@ def render_lab_page(
 
     if source_mode == "Upload Audio File":
         uploaded = st.file_uploader(
-            "Upload audio to inspect spectral bands (WAV, FLAC, MP3, OGG, M4A, AAC)",
+            "Upload audio to inspect spectral bands (WAV, FLAC, MP3, MPEG, OGG, M4A, AAC)",
             type=ACCEPTED_EXTS,
             key="lab_uploader",
         )
