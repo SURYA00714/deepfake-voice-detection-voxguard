@@ -399,7 +399,20 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
     )
 
     max_mb = MAX_FILE_SIZE_BYTES // (1024 * 1024)
-    input_tab_upload, input_tab_mic = st.tabs(["📁 Upload Audio File", "🎙️ Record Microphone (Mobile / Desktop)"])
+    sample_dir = ROOT / "samples" / "ai_voices"
+    sample_files = sorted(sample_dir.glob("*.wav")) if sample_dir.exists() else []
+
+    thresh_mode = st.radio(
+        "Detection Calibration",
+        ["Balanced EER (0.2093 · Max Accuracy)", "High Precision (0.5000 · Strict)"],
+        horizontal=True,
+        key="studio_thresh_mode",
+    )
+    active_threshold = 0.2093 if "0.2093" in thresh_mode else 0.50
+
+    input_tab_upload, input_tab_mic, input_tab_samples = st.tabs(
+        ["📁 Upload Audio File", "🎙️ Record Microphone", "🤖 10 Sample AI Voices"]
+    )
     with input_tab_upload:
         uploaded = st.file_uploader(
             f"Upload Audio Recording (Max {max_mb} MB · Max {int(MAX_DURATION_SEC)}s · {', '.join(e.upper() for e in ACCEPTED_EXTS)})",
@@ -408,20 +421,37 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
         )
     with input_tab_mic:
         mic_audio = st.audio_input("Record a voice sample directly from your device microphone")
+    with input_tab_samples:
+        selected_sample = None
+        if sample_files:
+            chosen_name = st.selectbox(
+                "Pick one of 10 verified AI-synthesized voice clips",
+                ["— Select a sample AI voice —"] + [p.name for p in sample_files],
+                key="studio_sample_select",
+            )
+            if chosen_name != "— Select a sample AI voice —":
+                selected_sample = sample_dir / chosen_name
+        else:
+            st.caption("No sample clips found in `samples/ai_voices/`.")
 
-    active_file = uploaded or mic_audio
-    if active_file is None:
-        st.info("Select an audio file or record a voice sample above to unlock Stage 03 Results.")
+    if uploaded is not None:
+        raw_bytes = bytes(uploaded.getbuffer())
+        raw_name = getattr(uploaded, "name", None) or "upload.wav"
+    elif mic_audio is not None:
+        raw_bytes = bytes(mic_audio.getbuffer())
+        raw_name = getattr(mic_audio, "name", None) or "mic_recording.wav"
+    elif selected_sample is not None:
+        raw_bytes = selected_sample.read_bytes()
+        raw_name = selected_sample.name
+    else:
+        st.info("Select an audio file, record your mic, or pick one of the **10 Sample AI Voices** above to unlock Stage 03 Results.")
         with st.expander("What each verdict means"):
             st.markdown(
                 "- **REAL (Genuine Human)**: Acoustic and harmonic patterns across the 4.0s windows align with natural human speech.\n"
-                "- **FAKE (AI-Generated)**: Sliding windows detected vocoder/TTS spectro-temporal artefacts above the 50% threshold.\n"
+                "- **FAKE (AI-Generated)**: Sliding windows detected vocoder/TTS spectro-temporal artefacts above the active threshold (`20.93%` EER-calibrated by default, or `50.0%` strict).\n"
                 "- **Confidence Percentage**: Model probability of the predicted class; always inspect the segment timeline for localized spikes."
             )
         return
-
-    raw_bytes = bytes(active_file.getbuffer())
-    raw_name = getattr(active_file, "name", None) or "mic_recording.wav"
     try:
         clean_name, ext = validate_upload_bytes(raw_bytes, raw_name)
     except AudioValidationError as exc:
@@ -452,7 +482,7 @@ def _render_detection_section(bundle, db_path: Path, theme_mode: str) -> None:
                         else waveform
                     )
                     t0 = time.perf_counter()
-                    result = predict_waveform_segments(bundle, model_wave)
+                    result = predict_waveform_segments(bundle, model_wave, threshold=active_threshold)
                     feat = result.pop("representative_feat")
                     inference_ms = (time.perf_counter() - t0) * 1000.0
             except AudioValidationError as exc:

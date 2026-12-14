@@ -32,6 +32,8 @@ from .features import audio_path_to_feature, fix_length, waveform_to_logmel
 from .metrics import CLASS_NAMES
 from .model import build_model
 
+DEFAULT_EER_THRESHOLD = 0.2093
+
 
 @dataclass
 class ModelBundle:
@@ -76,7 +78,11 @@ def load_bundle(model_path: str = "models/best_model.pt", device=None) -> ModelB
     return ModelBundle(model, audio_cfg, feat_cfg, class_names, device, meta)
 
 
-def predict_array(bundle: ModelBundle, feat: np.ndarray) -> Dict:
+def predict_array(
+    bundle: ModelBundle,
+    feat: np.ndarray,
+    threshold: float = DEFAULT_EER_THRESHOLD,
+) -> Dict:
     """Run the model on a single pre-computed ``(n_mels, n_frames)`` feature."""
     import torch
 
@@ -86,20 +92,25 @@ def predict_array(bundle: ModelBundle, feat: np.ndarray) -> Dict:
 
     p_genuine = float(probs[0])
     p_fake = float(probs[1])
-    pred = int(p_fake >= 0.5)
+    pred = int(p_fake >= threshold)
     return {
         "label": pred,
         "label_name": bundle.class_names[pred],
         "p_genuine": p_genuine,
         "p_deepfake": p_fake,
-        "confidence": float(max(p_genuine, p_fake)),
+        "confidence": p_fake if pred == 1 else p_genuine,
+        "threshold": float(threshold),
     }
 
 
-def predict_file(bundle: ModelBundle, audio_path: str) -> Dict:
+def predict_file(
+    bundle: ModelBundle,
+    audio_path: str,
+    threshold: float = DEFAULT_EER_THRESHOLD,
+) -> Dict:
     """Full single-file path -> prediction dict (includes the file path)."""
     feat = audio_path_to_feature(str(audio_path), bundle.audio_cfg, bundle.feat_cfg)
-    out = predict_array(bundle, feat)
+    out = predict_array(bundle, feat, threshold=threshold)
     out["file"] = str(audio_path)
     return out
 
@@ -108,10 +119,13 @@ def predict_waveform_segments(
     bundle: ModelBundle,
     y: np.ndarray,
     hop_seconds: float = 2.0,
+    orig_sr: int | None = None,
+    threshold: float = DEFAULT_EER_THRESHOLD,
 ) -> Dict:
     """Run batched sliding-window inference across the entire waveform.
 
     Uses the exact same window size and log-mel preprocessing as training,
+    automatically resamples if ``orig_sr`` differs from ``bundle.audio_cfg.sample_rate``,
     and aggregates via top-k mean (k <= 3) so localized TTS/vocoder artefacts
     in longer recordings are not missed by a single center crop.
     """
@@ -122,6 +136,10 @@ def predict_waveform_segments(
     hop = max(1, int(round(hop_seconds * sr)))
 
     y = np.asarray(y, dtype=np.float32)
+    if orig_sr is not None and orig_sr != sr and y.size > 0:
+        import librosa
+
+        y = librosa.resample(y, orig_sr=orig_sr, target_sr=sr).astype(np.float32)
     if y.size == 0:
         y = np.zeros(win, dtype=np.float32)
 
@@ -150,7 +168,7 @@ def predict_waveform_segments(
     top_k_sorted = sorted(p_fake_list, reverse=True)[:k]
     p_fake = float(np.mean(top_k_sorted))
     p_genuine = float(1.0 - p_fake)
-    pred = int(p_fake >= 0.5)
+    pred = int(p_fake >= threshold)
 
     peak_idx = int(np.argmax(p_fake_list))
     return {
@@ -158,7 +176,8 @@ def predict_waveform_segments(
         "label_name": bundle.class_names[pred],
         "p_genuine": p_genuine,
         "p_deepfake": p_fake,
-        "confidence": float(max(p_genuine, p_fake)),
+        "confidence": p_fake if pred == 1 else p_genuine,
+        "threshold": float(threshold),
         "segment_count": len(p_fake_list),
         "segment_probs": p_fake_list,
         "segment_times": timestamps,

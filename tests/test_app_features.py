@@ -205,6 +205,22 @@ def test_acoustic_lab_synthesizer_and_inference():
     assert meta.duration_sec == pytest.approx(4.0, abs=0.05)
 
     bundle = load_bundle(str(ROOT / "models" / "best_model.pt"), device=torch.device("cpu"))
-    res = predict_waveform_segments(bundle, y_dec, sr_dec)
+    res = predict_waveform_segments(bundle, y_dec, orig_sr=sr_dec)
     assert res["label_name"] in ("Genuine", "Deepfake")
     assert res["segment_count"] >= 1
+
+
+def test_ten_sample_ai_voices_predict_deepfake():
+    import librosa
+    import torch
+    from src.predict import load_bundle, predict_waveform_segments
+
+    sample_dir = ROOT / "samples" / "ai_voices"
+    wavs = sorted(sample_dir.glob("*.wav"))
+    assert len(wavs) == 10
+
+    bundle = load_bundle(str(ROOT / "models" / "best_model.pt"), device=torch.device("cpu"))
+    for wav in wavs:
+        y, sr = librosa.load(str(wav), sr=None, mono=True)
+        res = predict_waveform_segments(bundle, y, orig_sr=sr)
+        assert res["label_name"] == "Deepfake", f"{wav.name} predicted {res['label_name']} ({res['p_deepfake']:.4f})"

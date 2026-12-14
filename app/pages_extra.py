@@ -188,7 +188,7 @@ def render_lab_page(
     st.pyplot(plot_logmel_fn(feat, sr, feat_cfg.hop_length, theme_mode), use_container_width=True)
 
     if st.button("Score This Signal with SpecNetCNN →", key="lab_score_btn", type="primary", use_container_width=True):
-        res = predict_waveform_segments(bundle, y, sr)
+        res = predict_waveform_segments(bundle, y, orig_sr=sr)
         verdict = "FAKE" if res["label_name"] == "Deepfake" else "REAL"
         badge = "verdict-fake" if verdict == "FAKE" else "verdict-real"
         st.markdown(
@@ -229,7 +229,7 @@ def render_compare_page(bundle, theme_mode: str, plot_logmel_fn: Callable) -> No
                 safe_name, suffix = validate_upload_bytes(raw, fobj.name)
                 with temporary_audio_file(raw, suffix) as tmp:
                     meta, y, sr = inspect_audio_file(tmp, safe_name, len(raw))
-                res = predict_waveform_segments(bundle, y, sr)
+                res = predict_waveform_segments(bundle, y, orig_sr=sr)
                 results.append((label, safe_name, y, sr, meta, res, None))
             except AudioValidationError as exc:
                 results.append((label, fobj.name, None, 16000, None, None, str(exc)))
